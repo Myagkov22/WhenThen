@@ -3,6 +3,7 @@ package com.myagkov.whenthen.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +33,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -114,6 +117,33 @@ fun RoundIcon(@DrawableRes icon: Int, active: Boolean = true) {
             tint = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
         )
+    }
+}
+
+/** Велика плитка з іконкою, як у шторці швидких налаштувань. */
+@Composable
+fun Tile(
+    label: String,
+    @DrawableRes icon: Int,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val scheme = MaterialTheme.colorScheme
+    val back = if (selected) scheme.primary else scheme.surfaceVariant
+    val front = if (selected) scheme.onPrimary else scheme.onSurfaceVariant
+    Row(
+        modifier
+            .heightIn(min = 72.dp)
+            .clip(RoundedCornerShape(if (selected) 20.dp else 36.dp))
+            .background(back)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(painterResource(icon), contentDescription = null, tint = front, modifier = Modifier.size(26.dp))
+        Text(label, style = MaterialTheme.typography.titleMedium, color = front, maxLines = 1)
     }
 }
 

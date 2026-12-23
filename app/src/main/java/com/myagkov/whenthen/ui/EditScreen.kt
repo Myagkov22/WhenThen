@@ -29,10 +29,13 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -57,6 +60,15 @@ fun EditScreen(nav: Nav) {
     val rule = nav.draft
     val isNew = rule.id == 0
     val wifi = rule.source == Source.WIFI
+    val scroll = rememberScrollState()
+    var showWindow by remember { mutableIntStateOf(0) }
+    LaunchedEffect(showWindow) {
+        if (showWindow > 0) {
+            // Чекаємо, доки вибір часу з'явиться на екрані, і прокручуємо до нього.
+            repeat(2) { withFrameNanos { } }
+            scroll.animateScrollTo(scroll.maxValue)
+        }
+    }
     var askDelete by remember { mutableStateOf(false) }
 
     fun change(next: Rule) {
@@ -116,8 +128,8 @@ fun EditScreen(nav: Nav) {
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp),
+                .verticalScroll(scroll)
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             OutlinedTextField(
@@ -131,16 +143,15 @@ fun EditScreen(nav: Nav) {
 
             SectionTitle("Коли")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(Source.BLUETOOTH to "Bluetooth", Source.WIFI to "Wi-Fi").forEach { (source, label) ->
-                    FilterChip(
-                        selected = rule.source == source,
-                        onClick = {
-                            if (rule.source != source) {
-                                change(rule.copy(source = source, address = "", deviceName = ""))
-                            }
-                        },
-                        label = { Text(label) },
-                    )
+                listOf(
+                    Triple(Source.BLUETOOTH, "Bluetooth", R.drawable.ic_bluetooth),
+                    Triple(Source.WIFI, "Wi-Fi", R.drawable.ic_wifi),
+                ).forEach { (source, label, icon) ->
+                    Tile(label, icon, selected = rule.source == source, modifier = Modifier.weight(1f)) {
+                        if (rule.source != source) {
+                            change(rule.copy(source = source, address = "", deviceName = ""))
+                        }
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -223,7 +234,10 @@ fun EditScreen(nav: Nav) {
                 if (wifi) "Щоб не нагадувати повторно, якщо вийшли ненадовго" else "Машина може перепідключатися на світлофорі",
                 rule.cooldown,
             ) { change(rule.copy(cooldown = it)) }
-            SwitchRow("Лише у вибраний час", null, rule.window) { change(rule.copy(window = it)) }
+            SwitchRow("Лише у вибраний час", null, rule.window) {
+                change(rule.copy(window = it))
+                if (it) showWindow++
+            }
             if (rule.window) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TimeButton("З", rule.fromMinute, Modifier.weight(1f)) { change(nav.draft.copy(fromMinute = it)) }
