@@ -47,7 +47,7 @@ def long(text):
     for t,d,a,b,c,e in nodes():
         if t==text: x=(int(a)+int(c))//2; y=(int(b)+int(e))//2; sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(2); return
     print('NOT FOUND long',text)
-long('Old BT'); shot('menu'); tap('Клонувати',scroll=False); time.sleep(2); shot('clone'); sh('input keyevent 4'); time.sleep(1)
+long('Old BT'); shot('menu'); tap('Клонувати',scroll=False); time.sleep(2); shot('clone'); print('KEYBOARD','mInputShown=true' in sh('dumpsys input_method')); sh('input keyevent 4'); time.sleep(1)
 tap('Mazda',scroll=False); time.sleep(2); shot('devices'); tap('Готово',scroll=False); tap('Зберегти',scroll=False); time.sleep(2); shot('cloned')
 tap('Нове правило',scroll=False); tap('Wi-Fi',scroll=False); shot('tiles-wifi'); tap('Місце на карті',scroll=False); tap('Коли піду',scroll=False); shot('tiles-place')
 tap('Вибрати на карті',scroll=False); time.sleep(15); tap('Я тут',scroll=False); time.sleep(9); shot('r150')
