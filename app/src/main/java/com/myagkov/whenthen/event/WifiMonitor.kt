@@ -12,7 +12,6 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.wifi.SupplicantState
-import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Handler
@@ -22,6 +21,7 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import androidx.core.os.HandlerCompat
 import com.myagkov.whenthen.data.Store
 
 /**
@@ -130,9 +130,14 @@ object WifiMonitor {
         )
 }
 
+private val DELAYS = longArrayOf(1_000, 3_000, 10_000)
+private const val RETRY_MS = 5 * 60_000L
+
 class WifiService : Service() {
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var started = false
+    private var askedAt = 0L
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -173,42 +178,52 @@ class WifiService : Service() {
 
     private fun subscribe() {
         unsubscribe()
-        val next = if (Build.VERSION.SDK_INT >= 31) {
-            object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
-                    seen(network, WifiMonitor.clean((caps.transportInfo as? WifiInfo)?.ssid))
+        // Без FLAG_INCLUDE_LOCATION_INFO: з ним система видає назву мережі при кожній зміні
+        // сигналу й щоразу записує це як доступ до геоданих. Назву питаємо самі, один раз.
+        val next = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) = askName(network, attempt = 0)
 
-                override fun onLost(network: Network) = lost(network)
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                // Назву не дізналися (наприклад, геолокацію було вимкнено): пробуємо зрідка.
+                val unknown = network !in WifiMonitor.current
+                if (unknown && SystemClock.elapsedRealtime() - askedAt > RETRY_MS) {
+                    askName(network, attempt = DELAYS.size)
+                }
             }
-        } else {
-            object : ConnectivityManager.NetworkCallback() {
-                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
-                    seen(network, WifiMonitor.currentSsid(this@WifiService))
 
-                override fun onLost(network: Network) = lost(network)
-            }
+            override fun onLost(network: Network) = lost(network)
         }
         val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
         getSystemService(ConnectivityManager::class.java)
-            .registerNetworkCallback(request, next, Handler(Looper.getMainLooper()))
+            .registerNetworkCallback(request, next, handler)
         callback = next
+    }
+
+    /** Одразу після підключення назва буває ще не готова, тому кілька спроб. */
+    private fun askName(network: Network, attempt: Int) {
+        if (network in WifiMonitor.current) return
+        askedAt = SystemClock.elapsedRealtime()
+        val ssid = WifiMonitor.currentSsid(this)
+        if (ssid != null) {
+            seen(network, ssid)
+        } else if (attempt < DELAYS.size) {
+            HandlerCompat.postDelayed(handler, { askName(network, attempt + 1) }, network, DELAYS[attempt])
+        }
     }
 
     private fun unsubscribe() {
         callback?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         callback = null
+        handler.removeCallbacksAndMessages(null)
     }
 
-    private fun seen(network: Network, ssid: String?) {
-        if (ssid == null) return
-        val before = WifiMonitor.current[network]
-        if (before == ssid) return
+    private fun seen(network: Network, ssid: String) {
         WifiMonitor.current[network] = ssid
-        if (before != null) gone(before)
         WifiMonitor.connected(this, ssid)
     }
 
     private fun lost(network: Network) {
+        handler.removeCallbacksAndMessages(network)
         WifiMonitor.current.remove(network)?.let(::gone)
     }
 
