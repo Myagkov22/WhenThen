@@ -34,6 +34,8 @@ fun SettingsScreen(nav: Nav) {
     val bluetooth = remember(nav.resumed) { Permissions.bluetooth(context) }
     val notifications = remember(nav.resumed) { Notifier.allowed(context) }
     val neverPaused = remember(nav.resumed) { neverPaused(context) }
+    val wifiReady = remember(nav.resumed) { Permissions.wifiStep(context) == WifiStep.READY }
+    val battery = remember(nav.resumed) { Permissions.batteryUnrestricted(context) }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
 
     Page(title = "Налаштування", onBack = { nav.back() }) { padding ->
@@ -59,6 +61,16 @@ fun SettingsScreen(nav: Nav) {
                         "Інакше Android згодом забере дозволи, бо ви рідко його відкриваєте",
                     neverPaused,
                 ) { Permissions.openAppSettings(context) }
+            }
+            SectionTitle("Для правил Wi-Fi")
+            WifiAccess(nav)
+            Panel {
+                Status("Геолокація: завжди", "Без неї Android ховає назву мережі", wifiReady) {
+                    Permissions.openAppSettings(context)
+                }
+                Status("Батарея: без обмежень", "Щоб Android не зупиняв стеження за Wi-Fi", battery) {
+                    if (battery) Permissions.openAppSettings(context) else Permissions.requestBattery(context)
+                }
             }
             SectionTitle("Робота")
             Panel(Modifier.clickable { nav.screen = Screen.LOG }) {

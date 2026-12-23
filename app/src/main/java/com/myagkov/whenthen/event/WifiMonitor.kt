@@ -1,0 +1,223 @@
+package com.myagkov.whenthen.event
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.net.wifi.SupplicantState
+import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.SystemClock
+import android.util.Log
+import androidx.core.app.ServiceCompat
+import androidx.core.content.ContextCompat
+import com.myagkov.whenthen.data.Source
+import com.myagkov.whenthen.data.Store
+
+/**
+ * Стежить за мережами Wi-Fi. На відміну від Bluetooth, Android не будить застосунок
+ * на підключення до Wi-Fi, тому потрібна служба з тихим значком у шторці.
+ *
+ * [Store.present] – мережі, у яких ми «зараз є». Мережа зникає звідти лише після
+ * [LOST_DELAY_MS] без зв'язку, тож перезапуск роутера не схожий на вихід із дому.
+ */
+object WifiMonitor {
+    private const val LOST_DELAY_MS = 2 * 60_000L
+    const val EXTRA_BASELINE = "baseline"
+    const val EXTRA_SSID = "ssid"
+
+    /** Мережі, підключені просто зараз. */
+    val current = mutableMapOf<Network, String>()
+
+    /** До цього моменту знайдені мережі лише запам'ятовуємо, без сповіщень. */
+    var baselineUntil = 0L
+
+    /** Вмикає службу, якщо є ввімкнені правила Wi-Fi, інакше вимикає. */
+    fun sync(context: Context, baseline: Boolean) {
+        val intent = Intent(context, WifiService::class.java).putExtra(EXTRA_BASELINE, baseline)
+        if (Store.hasWifiRules()) {
+            runCatching { ContextCompat.startForegroundService(context, intent) }
+                .onFailure { Log.w("WhenThen", "Wi-Fi service was not started", it) }
+        } else {
+            context.stopService(intent)
+            Store.updatePresent(emptySet())
+        }
+    }
+
+    fun connected(context: Context, ssid: String) {
+        alarms(context).cancel(lostIntent(context, ssid))
+        Store.markSeen(ssid)
+        if (ssid in Store.present) return
+        Store.updatePresent(Store.present + ssid)
+        if (SystemClock.elapsedRealtime() < baselineUntil) return
+        Store.addSystemLog(ssid, "мережу Wi-Fi підключено")
+        Engine.onEvent(context, Source.WIFI, ssid, connected = true)
+    }
+
+    /** Будильник, а не таймер: у сплячому телефоні таймер зупиняється. */
+    fun scheduleLost(context: Context, ssid: String) {
+        val at = System.currentTimeMillis() + LOST_DELAY_MS
+        val intent = lostIntent(context, ssid)
+        val alarms = alarms(context)
+        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        }
+    }
+
+    fun lostConfirmed(context: Context, ssid: String) {
+        if (ssid !in Store.present || ssid in current.values) return
+        // Службу могли перезапустити, тому перепитуємо систему. Якщо Wi-Fi є, але
+        // назва прихована, вважаємо, що нікуди не пішли: краще промовчати, ніж збрехати.
+        if (wifiConnected(context)) {
+            val now = currentSsid(context)
+            if (now == null || now == ssid) return
+        }
+        Store.updatePresent(Store.present - ssid)
+        Store.addSystemLog(ssid, "мережі Wi-Fi немає вже 2 хвилини")
+        Engine.onEvent(context, Source.WIFI, ssid, connected = false)
+    }
+
+    /** null – немає Wi-Fi, немає дозволу або вимкнено геолокацію. */
+    @Suppress("DEPRECATION")
+    fun currentSsid(context: Context): String? =
+        runCatching { clean(wifi(context).connectionInfo?.ssid) }.getOrNull()
+
+    @Suppress("DEPRECATION")
+    private fun wifiConnected(context: Context): Boolean = runCatching {
+        wifi(context).connectionInfo?.supplicantState == SupplicantState.COMPLETED
+    }.getOrDefault(false)
+
+    /** Мережі поруч із останнього сканування системи. */
+    @Suppress("DEPRECATION")
+    fun nearby(context: Context): List<String> = runCatching {
+        wifi(context).scanResults.sortedByDescending { it.level }
+            .map { it.SSID.orEmpty() }.filter { it.isNotBlank() }.distinct()
+    }.getOrDefault(emptyList())
+
+    fun clean(raw: String?): String? =
+        raw?.takeIf { it != "<unknown ssid>" }?.removeSurrounding("\"")?.takeIf { it.isNotBlank() }
+
+    private fun wifi(context: Context) =
+        context.applicationContext.getSystemService(WifiManager::class.java)
+
+    private fun alarms(context: Context) = context.getSystemService(AlarmManager::class.java)
+
+    private fun lostIntent(context: Context, ssid: String): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, ssid.hashCode(),
+            Intent(context, WifiLostReceiver::class.java).putExtra(EXTRA_SSID, ssid),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+}
+
+class WifiService : Service() {
+    private var callback: ConnectivityManager.NetworkCallback? = null
+    private var started = false
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
+        val ok = runCatching {
+            ServiceCompat.startForeground(this, Notifier.MONITOR_ID, Notifier.monitor(this), type)
+        }.isSuccess
+        if (!ok || !Store.hasWifiRules()) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (!started) {
+            started = true
+            WifiMonitor.current.clear()
+            // Поки служба не працювала, з мережі могли піти. Якщо мережа на місці,
+            // підключення скасує цю перевірку.
+            Store.present.forEach { WifiMonitor.scheduleLost(this, it) }
+        }
+        // Якщо назв ще не знаємо (наприклад, щойно дали дозвіл), підписуємося заново.
+        if (WifiMonitor.current.isEmpty()) {
+            if (intent?.getBooleanExtra(WifiMonitor.EXTRA_BASELINE, false) == true) {
+                WifiMonitor.baselineUntil = SystemClock.elapsedRealtime() + 5_000
+            }
+            subscribe()
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        unsubscribe()
+        WifiMonitor.current.clear()
+        super.onDestroy()
+    }
+
+    private fun subscribe() {
+        unsubscribe()
+        val next = if (Build.VERSION.SDK_INT >= 31) {
+            object : ConnectivityManager.NetworkCallback(FLAG_INCLUDE_LOCATION_INFO) {
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
+                    seen(network, WifiMonitor.clean((caps.transportInfo as? WifiInfo)?.ssid))
+
+                override fun onLost(network: Network) = lost(network)
+            }
+        } else {
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
+                    seen(network, WifiMonitor.currentSsid(this@WifiService))
+
+                override fun onLost(network: Network) = lost(network)
+            }
+        }
+        val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        getSystemService(ConnectivityManager::class.java)
+            .registerNetworkCallback(request, next, Handler(Looper.getMainLooper()))
+        callback = next
+    }
+
+    private fun unsubscribe() {
+        callback?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
+        callback = null
+    }
+
+    private fun seen(network: Network, ssid: String?) {
+        if (ssid == null) return
+        val before = WifiMonitor.current[network]
+        if (before == ssid) return
+        WifiMonitor.current[network] = ssid
+        if (before != null) gone(before)
+        WifiMonitor.connected(this, ssid)
+    }
+
+    private fun lost(network: Network) {
+        WifiMonitor.current.remove(network)?.let(::gone)
+    }
+
+    private fun gone(ssid: String) {
+        if (ssid !in WifiMonitor.current.values) WifiMonitor.scheduleLost(this, ssid)
+    }
+}
+
+class WifiLostReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        WifiMonitor.lostConfirmed(context, intent.getStringExtra(WifiMonitor.EXTRA_SSID) ?: return)
+    }
+}
+
+/** Повертає службу після перезавантаження телефона та оновлення застосунку. */
+class StartReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
+            WifiMonitor.sync(context, baseline = false)
+        }
+    }
+}

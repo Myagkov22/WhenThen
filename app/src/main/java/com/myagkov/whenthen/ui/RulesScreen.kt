@@ -36,9 +36,11 @@ import com.myagkov.whenthen.R
 import com.myagkov.whenthen.Screen
 import com.myagkov.whenthen.data.LogEntry
 import com.myagkov.whenthen.data.Rule
+import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
 import com.myagkov.whenthen.event.Notifier
+import com.myagkov.whenthen.event.WifiMonitor
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -69,10 +71,11 @@ fun RulesScreen(nav: Nav) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { PermissionBanner(nav) }
+            if (Store.hasWifiRules()) item { WifiAccess(nav) }
             item {
                 Hint(
                     if (rules.isEmpty()) {
-                        "Правил ще немає. Створіть перше: виберіть пристрій Bluetooth і напишіть, про що нагадати."
+                        "Правил ще немає. Створіть перше: виберіть пристрій Bluetooth або мережу Wi-Fi і напишіть, про що нагадати."
                     } else {
                         "Увімкнено ${rules.count { it.enabled }} з ${rules.size}. " +
                             "Правила працюють, навіть коли застосунок закрито."
@@ -80,10 +83,11 @@ fun RulesScreen(nav: Nav) {
                 )
             }
             items(rules, key = { it.id }) { rule -> RuleCard(rule, onOpen = { nav.edit(rule) }) }
-            if (Store.log.isNotEmpty()) {
+            val recent = Store.log.filter { !it.system }.take(3)
+            if (recent.isNotEmpty()) {
                 item {
                     SectionTitle("Останні спрацювання")
-                    Store.log.take(3).forEach { LogLine(it) }
+                    recent.forEach { LogLine(it) }
                 }
             }
         }
@@ -95,7 +99,7 @@ private fun RuleCard(rule: Rule, onOpen: () -> Unit) {
     val context = LocalContext.current
     Panel(Modifier.clickable(onClickLabel = "Змінити правило", onClick = onOpen)) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            RoundIcon(R.drawable.ic_bluetooth, active = rule.enabled)
+            RoundIcon(if (rule.source == Source.WIFI) R.drawable.ic_wifi else R.drawable.ic_bluetooth, active = rule.enabled)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(rule.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
                 Hint(
@@ -116,6 +120,7 @@ private fun RuleCard(rule: Rule, onOpen: () -> Unit) {
                 checked = rule.enabled,
                 onCheckedChange = { on ->
                     Store.save(rule.copy(enabled = on))
+                    WifiMonitor.sync(context, baseline = true)
                     if (!on) {
                         Notifier.cancel(context, rule.id)
                         Store.setActive(rule.id, false)

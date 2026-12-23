@@ -5,6 +5,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.IntentCompat
+import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 
 /** Android сам будить застосунок на ці події, фонова служба не потрібна. */
@@ -18,7 +19,7 @@ class BluetoothReceiver : BroadcastReceiver() {
         val device = IntentCompat.getParcelableExtra(
             intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java
         ) ?: return
-        Engine.onBluetooth(context, device.address, connected)
+        Engine.onEvent(context, Source.BLUETOOTH, device.address, connected)
     }
 }
 

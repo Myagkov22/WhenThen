@@ -2,6 +2,8 @@ package com.myagkov.whenthen.data
 
 import java.time.LocalDateTime
 
+enum class Source { BLUETOOTH, WIFI }
+
 enum class Trigger { CONNECT, DISCONNECT }
 
 data class Rule(
@@ -9,8 +11,9 @@ data class Rule(
     val id: Int = 0,
     val name: String = "",
     val enabled: Boolean = true,
+    val source: Source = Source.BLUETOOTH,
     val trigger: Trigger = Trigger.CONNECT,
-    /** Правило тримається за адресу, тож перейменування пристрою його не ламає. */
+    /** Bluetooth: адреса, тож перейменування пристрою правило не ламає. Wi-Fi: назва мережі. */
     val address: String = "",
     val deviceName: String = "",
     val title: String = "",
@@ -60,7 +63,7 @@ object RuleLogic {
     }
 
     fun fill(template: String, device: String, time: String): String =
-        template.replace("{пристрій}", device).replace("{час}", time)
+        template.replace("{пристрій}", device).replace("{мережа}", device).replace("{час}", time)
 
     fun clock(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 }

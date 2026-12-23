@@ -8,7 +8,7 @@ import androidx.compose.runtime.setValue
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class LogEntry(val time: Long, val rule: String, val what: String)
+data class LogEntry(val time: Long, val rule: String, val what: String, val system: Boolean = false)
 
 /** Правила, журнал і стан нагадувань. Усі виклики – з головного потоку. */
 object Store {
@@ -20,10 +20,33 @@ object Store {
     var log by mutableStateOf<List<LogEntry>>(emptyList())
         private set
 
+    /** Мережі Wi-Fi, у яких телефон зараз є (див. WifiMonitor). */
+    var present: Set<String> = emptySet()
+        private set
+
+    /** Мережі, які застосунок уже бачив, найновіші перші. */
+    var seen by mutableStateOf<List<String>>(emptyList())
+        private set
+
     fun init(context: Context) {
         prefs = context.getSharedPreferences("whenthen", Context.MODE_PRIVATE)
         rules = array("rules").map(::ruleFrom)
-        log = array("log").map { LogEntry(it.getLong("t"), it.getString("r"), it.getString("w")) }
+        log = array("log").map { LogEntry(it.getLong("t"), it.getString("r"), it.getString("w"), it.optBoolean("s")) }
+        present = strings("present").toSet()
+        seen = strings("seen")
+    }
+
+    fun hasWifiRules(): Boolean = rules.any { it.enabled && it.source == Source.WIFI }
+
+    fun updatePresent(networks: Set<String>) {
+        present = networks
+        prefs.edit().putString("present", JSONArray(networks.toList()).toString()).commit()
+    }
+
+    fun markSeen(ssid: String) {
+        if (seen.firstOrNull() == ssid) return
+        seen = (listOf(ssid) + (seen - ssid)).take(10)
+        prefs.edit().putString("seen", JSONArray(seen).toString()).commit()
     }
 
     fun rule(id: Int): Rule? = rules.firstOrNull { it.id == id }
@@ -58,14 +81,25 @@ object Store {
         prefs.edit().putBoolean("active_$id", active).commit()
     }
 
-    fun addLog(rule: Rule, what: String) {
-        log = (listOf(LogEntry(System.currentTimeMillis(), rule.name, what)) + log).take(LOG_LIMIT)
+    fun addLog(rule: Rule, what: String) = add(LogEntry(System.currentTimeMillis(), rule.name, what))
+
+    /** Службовий запис: видно в журналі, але не на головному екрані. */
+    fun addSystemLog(name: String, what: String) =
+        add(LogEntry(System.currentTimeMillis(), name, what, system = true))
+
+    private fun add(entry: LogEntry) {
+        log = (listOf(entry) + log).take(LOG_LIMIT)
         writeLog()
     }
 
     fun clearLog() {
         log = emptyList()
         writeLog()
+    }
+
+    private fun strings(key: String): List<String> {
+        val json = JSONArray(prefs.getString(key, "[]"))
+        return (0 until json.length()).map { json.getString(it) }
     }
 
     private fun array(key: String): List<JSONObject> {
@@ -75,7 +109,7 @@ object Store {
 
     private fun writeLog() {
         val json = JSONArray()
-        log.forEach { json.put(JSONObject().put("t", it.time).put("r", it.rule).put("w", it.what)) }
+        log.forEach { json.put(JSONObject().put("t", it.time).put("r", it.rule).put("w", it.what).put("s", it.system)) }
         prefs.edit().putString("log", json.toString()).commit()
     }
 
@@ -85,7 +119,7 @@ object Store {
             json.put(
                 JSONObject()
                     .put("id", r.id).put("name", r.name).put("enabled", r.enabled)
-                    .put("trigger", r.trigger.name)
+                    .put("source", r.source.name).put("trigger", r.trigger.name)
                     .put("address", r.address).put("deviceName", r.deviceName)
                     .put("title", r.title).put("text", r.text)
                     .put("sound", r.sound).put("repeat", r.repeatUntilDone)
@@ -103,6 +137,7 @@ object Store {
             id = o.getInt("id"),
             name = o.getString("name"),
             enabled = o.getBoolean("enabled"),
+            source = Source.valueOf(o.optString("source", Source.BLUETOOTH.name)),
             trigger = Trigger.valueOf(o.getString("trigger")),
             address = o.getString("address"),
             deviceName = o.getString("deviceName"),

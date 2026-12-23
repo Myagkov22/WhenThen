@@ -15,14 +15,16 @@ import androidx.lifecycle.ViewModel
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Notifier
+import com.myagkov.whenthen.event.WifiMonitor
 import com.myagkov.whenthen.ui.AppTheme
 import com.myagkov.whenthen.ui.DeviceScreen
 import com.myagkov.whenthen.ui.EditScreen
 import com.myagkov.whenthen.ui.LogScreen
+import com.myagkov.whenthen.ui.NetworkScreen
 import com.myagkov.whenthen.ui.RulesScreen
 import com.myagkov.whenthen.ui.SettingsScreen
 
-enum class Screen { RULES, EDIT, DEVICE, SETTINGS, LOG }
+enum class Screen { RULES, EDIT, DEVICE, NETWORK, SETTINGS, LOG }
 
 class Nav : ViewModel() {
     var screen by mutableStateOf(Screen.RULES)
@@ -43,7 +45,7 @@ class Nav : ViewModel() {
     fun back() {
         when (screen) {
             Screen.EDIT -> if (draft != original) askDiscard = true else screen = Screen.RULES
-            Screen.DEVICE -> screen = Screen.EDIT
+            Screen.DEVICE, Screen.NETWORK -> screen = Screen.EDIT
             Screen.LOG -> screen = Screen.SETTINGS
             else -> screen = Screen.RULES
         }
@@ -64,6 +66,7 @@ class MainActivity : ComponentActivity() {
                     Screen.RULES -> RulesScreen(nav)
                     Screen.EDIT -> EditScreen(nav)
                     Screen.DEVICE -> DeviceScreen(nav)
+                    Screen.NETWORK -> NetworkScreen(nav)
                     Screen.SETTINGS -> SettingsScreen(nav)
                     Screen.LOG -> LogScreen(nav)
                 }
@@ -79,6 +82,7 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         nav.resumed++
+        WifiMonitor.sync(this, baseline = true)
     }
 
     /** Натиснули на звичайне сповіщення: воно зникає, отже нагадування побачили. */

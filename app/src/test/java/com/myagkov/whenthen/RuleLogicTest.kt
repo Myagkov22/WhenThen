@@ -40,6 +40,8 @@ class RuleLogicTest {
         assertFalse(RuleLogic.inWindow(r, wed.withHour(1)))
     }
 
+    @Test fun networkPlaceholder() = assertEquals("Дім", RuleLogic.fill("{мережа}", "Дім", ""))
+
     @Test fun placeholders() = assertEquals(
         "Mazda о 08:05", RuleLogic.fill("{пристрій} о {час}", "Mazda", RuleLogic.clock(485))
     )

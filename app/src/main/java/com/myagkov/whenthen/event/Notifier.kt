@@ -2,6 +2,7 @@ package com.myagkov.whenthen.event
 
 import android.annotation.SuppressLint
 import android.app.AlarmManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -23,6 +24,8 @@ object Notifier {
     const val EXTRA_RULE = "rule"
     private const val LOUD = "reminders"
     private const val QUIET = "reminders_quiet"
+    private const val MONITOR = "monitor"
+    const val MONITOR_ID = 2_000_000
     private const val TEST_ID = 1_000_000
     private const val SNOOZE_MS = 5 * 60_000L
 
@@ -35,7 +38,26 @@ object Notifier {
         manager.createNotificationChannel(
             NotificationChannel(QUIET, "Нагадування без звуку", NotificationManager.IMPORTANCE_LOW)
         )
+        manager.createNotificationChannel(
+            NotificationChannel(MONITOR, "Стеження за Wi-Fi", NotificationManager.IMPORTANCE_MIN)
+        )
     }
+
+    /** Тихий значок служби, що стежить за Wi-Fi. */
+    fun monitor(context: Context): Notification =
+        NotificationCompat.Builder(context, MONITOR)
+            .setSmallIcon(R.drawable.ic_wifi)
+            .setContentTitle("Стежу за Wi-Fi")
+            .setContentText("Потрібно для ваших правил Wi-Fi")
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setOngoing(true)
+            .setShowWhen(false)
+            .setContentIntent(
+                PendingIntent.getActivity(
+                    context, MONITOR_ID, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            .build()
 
     fun allowed(context: Context): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled()

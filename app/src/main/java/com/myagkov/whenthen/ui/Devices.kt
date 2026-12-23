@@ -10,12 +10,15 @@ import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.LocationManager
 import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.annotation.DrawableRes
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.myagkov.whenthen.R
 
 data class Device(
@@ -26,7 +29,29 @@ data class Device(
     val connected: Boolean,
 )
 
+/** Чого бракує, щоб дізнаватися назву мережі Wi-Fi у фоні. */
+enum class WifiStep { READY, LOCATION, BACKGROUND, TURN_ON }
+
 object Permissions {
+    fun wifiStep(context: Context): WifiStep = when {
+        !granted(context, Manifest.permission.ACCESS_FINE_LOCATION) -> WifiStep.LOCATION
+        Build.VERSION.SDK_INT >= 29 &&
+            !granted(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) -> WifiStep.BACKGROUND
+        !LocationManagerCompat.isLocationEnabled(context.getSystemService(LocationManager::class.java)) ->
+            WifiStep.TURN_ON
+        else -> WifiStep.READY
+    }
+
+    fun batteryUnrestricted(context: Context): Boolean =
+        context.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(context.packageName)
+
+    @SuppressLint("BatteryLife")
+    fun requestBattery(context: Context) {
+        context.startActivity(
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:${context.packageName}"))
+        )
+    }
+
     /** До Android 12 окремого дозволу на Bluetooth-пристрої не було. */
     fun bluetooth(context: Context): Boolean =
         Build.VERSION.SDK_INT < 31 || granted(context, Manifest.permission.BLUETOOTH_CONNECT)

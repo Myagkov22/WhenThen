@@ -42,9 +42,11 @@ import com.myagkov.whenthen.R
 import com.myagkov.whenthen.Screen
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
+import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
 import com.myagkov.whenthen.event.Notifier
+import com.myagkov.whenthen.event.WifiMonitor
 
 private val DAYS = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд")
 
@@ -54,6 +56,7 @@ fun EditScreen(nav: Nav) {
     val context = LocalContext.current
     val rule = nav.draft
     val isNew = rule.id == 0
+    val wifi = rule.source == Source.WIFI
     var askDelete by remember { mutableStateOf(false) }
 
     fun change(next: Rule) {
@@ -88,7 +91,7 @@ fun EditScreen(nav: Nav) {
                 Button(
                     onClick = {
                         when {
-                            rule.address.isEmpty() -> toast("Виберіть пристрій")
+                            rule.address.isEmpty() -> toast(if (wifi) "Виберіть мережу" else "Виберіть пристрій")
                             rule.title.isBlank() && rule.text.isBlank() -> toast("Напишіть текст нагадування")
                             rule.window && rule.days.isEmpty() -> toast("Виберіть хоча б один день")
                             else -> {
@@ -98,6 +101,7 @@ fun EditScreen(nav: Nav) {
                                     Store.setActive(rule.id, false)
                                 }
                                 Store.save(named(rule))
+                                WifiMonitor.sync(context, baseline = true)
                                 nav.screen = Screen.RULES
                             }
                         }
@@ -127,6 +131,19 @@ fun EditScreen(nav: Nav) {
 
             SectionTitle("Коли")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(Source.BLUETOOTH to "Bluetooth", Source.WIFI to "Wi-Fi").forEach { (source, label) ->
+                    FilterChip(
+                        selected = rule.source == source,
+                        onClick = {
+                            if (rule.source != source) {
+                                change(rule.copy(source = source, address = "", deviceName = ""))
+                            }
+                        },
+                        label = { Text(label) },
+                    )
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = rule.trigger == Trigger.CONNECT,
                     onClick = { change(rule.copy(trigger = Trigger.CONNECT)) },
@@ -138,21 +155,31 @@ fun EditScreen(nav: Nav) {
                     label = { Text("Відключення") },
                 )
             }
-            Panel(Modifier.clickable { nav.screen = Screen.DEVICE }) {
+            Panel(Modifier.clickable { nav.screen = if (wifi) Screen.NETWORK else Screen.DEVICE }) {
                 Row(
                     Modifier.padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RoundIcon(R.drawable.ic_bluetooth, active = rule.address.isNotEmpty())
+                    RoundIcon(if (wifi) R.drawable.ic_wifi else R.drawable.ic_bluetooth, active = rule.address.isNotEmpty())
                     Column {
                         Text(
-                            rule.deviceName.ifEmpty { "Вибрати пристрій" },
+                            rule.deviceName.ifEmpty { if (wifi) "Вибрати мережу" else "Вибрати пристрій" },
                             style = MaterialTheme.typography.bodyLarge,
                         )
-                        Hint(if (rule.address.isEmpty()) "Зі списку пристроїв телефона" else rule.address)
+                        Hint(
+                            when {
+                                wifi -> "Мережа Wi-Fi"
+                                rule.address.isEmpty() -> "Зі списку пристроїв телефона"
+                                else -> rule.address
+                            }
+                        )
                     }
                 }
+            }
+
+            if (wifi && rule.trigger == Trigger.DISCONNECT) {
+                Hint("Спрацює, якщо мережі немає 2 хвилини поспіль. Короткі обриви не рахуються.")
             }
 
             SectionTitle("Пуш-сповіщення")
@@ -173,7 +200,7 @@ fun EditScreen(nav: Nav) {
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("{пристрій}", "{час}").forEach { mark ->
+                listOf(if (wifi) "{мережа}" else "{пристрій}", "{час}").forEach { mark ->
                     AssistChip(
                         onClick = {
                             val gap = if (rule.text.isEmpty() || rule.text.endsWith(" ")) "" else " "
@@ -193,7 +220,7 @@ fun EditScreen(nav: Nav) {
             SectionTitle("Додатково")
             SwitchRow(
                 "Не частіше ніж раз на 10 хвилин",
-                "Машина може перепідключатися на світлофорі",
+                if (wifi) "Щоб не нагадувати повторно, якщо вийшли ненадовго" else "Машина може перепідключатися на світлофорі",
                 rule.cooldown,
             ) { change(rule.copy(cooldown = it)) }
             SwitchRow("Лише у вибраний час", null, rule.window) { change(rule.copy(window = it)) }
@@ -226,6 +253,7 @@ fun EditScreen(nav: Nav) {
             onYes = {
                 Notifier.cancel(context, rule.id)
                 Store.delete(rule.id)
+                WifiMonitor.sync(context, baseline = true)
                 nav.screen = Screen.RULES
             },
             onNo = { askDelete = false },
