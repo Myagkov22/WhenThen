@@ -52,12 +52,18 @@ tap('Заголовок'); sh('input text ZoneTest'); sh('input keyevent 4'); ti
 tap('Вибрати, наприклад навігатор'); time.sleep(5); shot('apps'); tap('Settings'); tap('Відкривати самому'); shot('auto')
 tap('Лише один раз'); shot('once'); tap('Зберегти',scroll=False); time.sleep(4); shot('saved')
 tap('Налаштування',scroll=False); shot('settings'); sh('input keyevent 4')
-sh('input keyevent 3'); print('FENCES',re.findall('name="fences">([^<]*)',sh(f'cat {f}')))
+G='com.google.android.apps.maps'
+for q in ['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS']: sh(f'pm grant {G} android.permission.{q}')
+sh('input keyevent 3'); sh(f'monkey -p {G} -c android.intent.category.LAUNCHER 1'); time.sleep(25); shot('maps')
+for w in ['SKIP','Skip','Got it','Re-center map to your location']:
+    for t,d,x1,y1,x2,y2 in nodes():
+        if w in (t,d): sh(f'input tap {(int(x1)+int(x2))//2} {(int(y1)+int(y2))//2}'); time.sleep(5); break
+shot('maps2'); print('FENCES',re.findall('name="fences">([^<]*)',sh(f'cat {f}')))
 for i in range(36): geo(50.50+i*1e-5,30.60); time.sleep(5)
 for i in range(48):
     geo(50.4501+i%2*1e-5,30.5234); time.sleep(5)
     if 'ZoneTest' in sh('dumpsys notification --noredact'): print('FIRED after',i*5); break
-shot('fired'); print('TOP',re.findall('topResumedActivity.*',sh('dumpsys activity activities')))
+shot('fired'); print('GEOF',sh('dumpsys activity service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService | grep -iE "geofence|whenthen" | head -30')); print('TOP',re.findall('topResumedActivity.*',sh('dumpsys activity activities')))
 print('LOG',re.findall('name="log">([^<]*)',sh(f'cat {f}')))
 print('RULES',re.findall('name="rules">([^<]*)',sh(f'cat {f}')))
 c=sh('logcat -d -b crash'); print('CRASH',c[-4000:])
