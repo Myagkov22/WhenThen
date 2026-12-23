@@ -58,7 +58,7 @@ fun RulesScreen(nav: Nav) {
         floating = {
             ExtendedFloatingActionButton(
                 onClick = { nav.edit(Rule()) },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                icon = { Icon(Icons.Filled.Add, contentDescription = "Нове правило") },
                 text = { Text("Нове правило") },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
