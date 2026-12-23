@@ -22,7 +22,7 @@ class BluetoothReceiver : BroadcastReceiver() {
         if (!connected && Parking.isCar(device.address)) {
             // Визначення місця триває кілька секунд, просимо Android зачекати.
             val pending = goAsync()
-            Parking.capture(context) { pending.finish() }
+            Parking.capture(context, device.address) { pending.finish() }
         }
     }
 }

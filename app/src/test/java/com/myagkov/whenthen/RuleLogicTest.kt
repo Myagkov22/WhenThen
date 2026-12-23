@@ -4,6 +4,7 @@ import com.myagkov.whenthen.data.Decision
 import com.myagkov.whenthen.data.QuietHours
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
+import com.myagkov.whenthen.data.Trigger
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -39,6 +40,26 @@ class RuleLogicTest {
         assertTrue(RuleLogic.inWindow(r, wed.withHour(23)))
         assertTrue(RuleLogic.inWindow(r, wed.plusDays(1).withHour(1)))
         assertFalse(RuleLogic.inWindow(r, wed.withHour(1)))
+    }
+
+    @Test fun radius() {
+        assertEquals(50, RuleLogic.RADII.first())
+        assertEquals(5000, RuleLogic.RADII.last())
+        assertEquals(RuleLogic.RADII.sorted().distinct(), RuleLogic.RADII)
+        assertEquals(150, RuleLogic.RADII[RuleLogic.radiusIndex(150)])
+        assertEquals("150 м", RuleLogic.radiusText(150))
+        assertEquals("1 км", RuleLogic.radiusText(1000))
+        assertEquals("2,5 км", RuleLogic.radiusText(2500))
+        assertEquals("1,25 км", RuleLogic.radiusText(1250))
+    }
+
+    @Test fun cloneTurnsEventAround() {
+        val copy = Rule(id = 7, name = "Сів у машину", enabled = false, text = "Привіт").opposite()
+        assertEquals(0, copy.id)
+        assertEquals(Trigger.DISCONNECT, copy.trigger)
+        assertEquals("Сів у машину (копія)", copy.name)
+        assertEquals("Привіт", copy.text)
+        assertTrue(copy.enabled)
     }
 
     @Test fun networkGroup() {

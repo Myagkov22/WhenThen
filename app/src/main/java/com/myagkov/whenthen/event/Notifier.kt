@@ -89,11 +89,14 @@ object Notifier {
     fun show(context: Context, rule: Rule, quiet: Boolean = false, test: Boolean = false): Boolean {
         if (!allowed(context)) return false
         val id = if (test) TEST_ID else rule.id
-        val fired = if (test) 0L else Store.lastFired(rule.id)
+        val fired = if (test) 0L else Store.firedAt(rule.id)
         val at = if (fired > 0) fired else System.currentTimeMillis()
         val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at))
-        val title = RuleLogic.fill(rule.title.ifBlank { rule.name }, rule.deviceName, time)
-        val text = RuleLogic.fill(rule.text, rule.deviceName, time)
+        // Якщо пристроїв кілька, підставляємо той, що спрацював; для проби – перший.
+        val source = Store.firedName(rule.id).takeIf { !test && it.isNotEmpty() }
+            ?: rule.deviceName.substringBefore(", ")
+        val title = RuleLogic.fill(rule.title.ifBlank { rule.name }, source, time)
+        val text = RuleLogic.fill(rule.text, source, time)
 
         val open = PendingIntent.getActivity(
             context, id,

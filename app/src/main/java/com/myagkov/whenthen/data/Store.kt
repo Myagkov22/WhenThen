@@ -23,12 +23,8 @@ object Store {
     var quiet by mutableStateOf(QuietHours())
         private set
 
-    /** Машина, місце якої запам'ятовуємо. Порожньо – не стежимо. */
-    var carAddress by mutableStateOf("")
-        private set
-    var carName by mutableStateOf("")
-        private set
-    var parked by mutableStateOf<ParkedCar?>(null)
+    /** Машини, місце яких запам'ятовуємо. */
+    var cars by mutableStateOf<List<Car>>(emptyList())
         private set
 
     /** Зони, які система вже взяла під нагляд. */
@@ -55,13 +51,7 @@ object Store {
         )
         present = strings("present").toSet()
         fences = strings("fences").toSet()
-        carAddress = prefs.getString("carAddress", "").orEmpty()
-        carName = prefs.getString("carName", "").orEmpty()
-        parked = prefs.getString("parked", null)?.let {
-            val o = JSONObject(it)
-            ParkedCar(o.getDouble("lat"), o.getDouble("lon"), o.getInt("acc"), o.getLong("t"))
-        }
-        seen = strings("seen")
+        cars = readCars()
     }
 
     fun updateQuiet(hours: QuietHours) {
@@ -70,19 +60,42 @@ object Store {
             .putInt("quietFrom", hours.fromMinute).putInt("quietTo", hours.toMinute).commit()
     }
 
-    fun updateCar(address: String, name: String) {
-        if (address != carAddress) updateParked(null)
-        carAddress = address
-        carName = name
-        prefs.edit().putString("carAddress", address).putString("carName", name).commit()
+    /** Вибір машин у налаштуваннях. Збережені місця тих, що лишилися, не губимо. */
+    fun updateCars(devices: List<BtDevice>) = writeCars(
+        devices.map { device ->
+            Car(device.address, device.name, cars.firstOrNull { it.address == device.address }?.parked)
+        }
+    )
+
+    fun updateParked(address: String, place: ParkedCar?) =
+        writeCars(cars.map { if (it.address == address) it.copy(parked = place) else it })
+
+    private fun writeCars(list: List<Car>) {
+        cars = list
+        val json = JSONArray()
+        list.forEach { car ->
+            json.put(
+                JSONObject().put("address", car.address).put("name", car.name)
+                    .put("parked", car.parked?.let {
+                        JSONObject().put("lat", it.lat).put("lon", it.lon).put("acc", it.accuracy).put("t", it.time)
+                    })
+            )
+        }
+        prefs.edit().putString("cars", json.toString()).commit()
     }
 
-    fun updateParked(place: ParkedCar?) {
-        parked = place
-        val json = place?.let {
-            JSONObject().put("lat", it.lat).put("lon", it.lon).put("acc", it.accuracy).put("t", it.time).toString()
+    private fun readCars(): List<Car> {
+        fun place(o: JSONObject) = ParkedCar(o.getDouble("lat"), o.getDouble("lon"), o.getInt("acc"), o.getLong("t"))
+        if (prefs.contains("cars")) {
+            return array("cars").map {
+                Car(it.getString("address"), it.getString("name"), it.optJSONObject("parked")?.let(::place))
+            }
         }
-        prefs.edit().putString("parked", json).commit()
+        // До 0.5 машина була одна.
+        val address = prefs.getString("carAddress", "").orEmpty()
+        if (address.isEmpty()) return emptyList()
+        val parked = prefs.getString("parked", null)?.let { place(JSONObject(it)) }
+        return listOf(Car(address, prefs.getString("carName", "").orEmpty(), parked))
     }
 
     fun updateFences(ids: Set<String>) {
@@ -92,7 +105,7 @@ object Store {
 
     /** Чи потрібна геолокація у фоні хоч для чогось. */
     fun needsLocation(): Boolean =
-        carAddress.isNotEmpty() || rules.any { it.enabled && it.source != Source.BLUETOOTH }
+        cars.isNotEmpty() || rules.any { it.enabled && it.source != Source.BLUETOOTH }
 
     fun hasWifiRules(): Boolean = rules.any { it.enabled && it.source == Source.WIFI }
 
@@ -125,13 +138,31 @@ object Store {
     fun delete(id: Int) {
         rules = rules.filter { it.id != id }
         writeRules()
-        prefs.edit().remove("last_$id").remove("active_$id").commit()
+        resetFired(id)
+        prefs.edit().remove("active_$id").remove("at_$id").remove("by_$id").remove("key_$id").commit()
     }
 
-    fun lastFired(id: Int): Long = prefs.getLong("last_$id", 0)
-    fun setLastFired(id: Int, time: Long) {
-        prefs.edit().putLong("last_$id", time).commit()
+    /** Паузу рахуємо окремо для кожного пристрою: [key] – його адреса. */
+    fun lastFired(id: Int, key: String): Long = prefs.getLong("last_${id}_$key", 0)
+
+    fun setLastFired(id: Int, key: String, time: Long) {
+        prefs.edit().putLong("last_${id}_$key", time).commit()
     }
+
+    fun resetFired(id: Int) {
+        val edit = prefs.edit().remove("last_$id")
+        prefs.all.keys.filter { it.startsWith("last_${id}_") }.forEach { edit.remove(it) }
+        edit.commit()
+    }
+
+    /** Що саме й коли викликало останнє сповіщення: для тексту й щоб знати, коли його прибрати. */
+    fun setFiredBy(id: Int, key: String, name: String, time: Long) {
+        prefs.edit().putString("key_$id", key).putString("by_$id", name).putLong("at_$id", time).commit()
+    }
+
+    fun firedKey(id: Int): String = prefs.getString("key_$id", "").orEmpty()
+    fun firedName(id: Int): String = prefs.getString("by_$id", "").orEmpty()
+    fun firedAt(id: Int): Long = prefs.getLong("at_$id", 0)
 
     /** Нагадування показане або відкладене, і на нього ще не відреагували. */
     fun isActive(id: Int): Boolean = prefs.getBoolean("active_$id", false)
@@ -185,6 +216,7 @@ object Store {
                     .put("from", r.fromMinute).put("to", r.toMinute)
                     .put("days", JSONArray(r.days.sorted()))
                     .put("networks", JSONArray(r.networks))
+                    .put("devices", JSONArray(r.devices.map { JSONObject().put("a", it.address).put("n", it.name) }))
                     .put("lat", r.lat).put("lon", r.lon).put("radius", r.radius)
                     .put("once", r.once)
                     .put("appPackage", r.appPackage).put("appLabel", r.appLabel).put("autoOpen", r.autoOpen)
@@ -201,6 +233,16 @@ object Store {
         val networks = when {
             saved != null -> (0 until saved.length()).map { saved.getString(it) }
             source == Source.WIFI -> listOf(o.getString("address"))
+            else -> emptyList()
+        }
+        // До 0.5 у правилі був один пристрій.
+        val paired = o.optJSONArray("devices")
+        val devices = when {
+            paired != null -> (0 until paired.length()).map {
+                val d = paired.getJSONObject(it)
+                BtDevice(d.getString("a"), d.getString("n"))
+            }
+            source == Source.BLUETOOTH -> listOf(BtDevice(o.getString("address"), o.getString("deviceName")))
             else -> emptyList()
         }
         return Rule(
@@ -221,6 +263,7 @@ object Store {
             toMinute = o.getInt("to"),
             days = (0 until days.length()).map { days.getInt(it) }.toSet(),
             networks = networks,
+            devices = devices,
             lat = o.optDouble("lat", 0.0),
             lon = o.optDouble("lon", 0.0),
             radius = o.optInt("radius", 150),

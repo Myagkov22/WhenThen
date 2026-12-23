@@ -120,17 +120,19 @@ object Locations {
 
 /** Запам'ятовує, де машина, коли від неї від'єднався Bluetooth. */
 object Parking {
-    fun isCar(address: String): Boolean = Store.carAddress.isNotEmpty() && Store.carAddress == address
+    fun isCar(address: String): Boolean = Store.cars.any { it.address == address }
 
-    fun capture(context: Context, onDone: () -> Unit) {
+    fun capture(context: Context, address: String, onDone: () -> Unit) {
+        val name = Store.cars.firstOrNull { it.address == address }?.name.orEmpty()
         Locations.now(context) { place ->
             if (place != null) {
                 Store.updateParked(
+                    address,
                     ParkedCar(place.latitude, place.longitude, place.accuracy.toInt(), System.currentTimeMillis())
                 )
-                Store.addSystemLog(Store.carName, "місце машини збережено, точність ${place.accuracy.toInt()} м")
+                Store.addSystemLog(name, "місце машини збережено, точність ${place.accuracy.toInt()} м")
             } else {
-                Store.addSystemLog(Store.carName, "місце машини не визначено: немає геолокації або дозволу")
+                Store.addSystemLog(name, "місце машини не визначено: немає геолокації або дозволу")
             }
             onDone()
         }

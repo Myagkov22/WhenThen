@@ -2,7 +2,9 @@ package com.myagkov.whenthen.ui
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,6 +18,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -23,7 +27,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -34,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Nav
 import com.myagkov.whenthen.R
 import com.myagkov.whenthen.Screen
+import com.myagkov.whenthen.data.Car
 import com.myagkov.whenthen.data.LogEntry
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.Source
@@ -72,7 +80,7 @@ fun RulesScreen(nav: Nav) {
         ) {
             item { PermissionBanner(nav) }
             if (Store.needsLocation()) item { LocationAccess(nav) }
-            if (Store.carAddress.isNotEmpty()) item { ParkingCard(nav) }
+            items(Store.cars, key = { "car-${it.address}" }) { ParkingCard(nav, it) }
             item {
                 Hint(
                     if (rules.isEmpty()) {
@@ -83,7 +91,7 @@ fun RulesScreen(nav: Nav) {
                     }
                 )
             }
-            items(rules, key = { it.id }) { rule -> RuleCard(rule, onOpen = { nav.edit(rule) }) }
+            items(rules, key = { it.id }) { rule -> RuleCard(rule, nav) }
             val recent = Store.log.filter { !it.system }.take(3)
             if (recent.isNotEmpty()) {
                 item {
@@ -95,10 +103,50 @@ fun RulesScreen(nav: Nav) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RuleCard(rule: Rule, onOpen: () -> Unit) {
+private fun RuleCard(rule: Rule, nav: Nav) {
     val context = LocalContext.current
-    Panel(Modifier.clickable(onClickLabel = "Змінити правило", onClick = onOpen)) {
+    var menu by remember { mutableStateOf(false) }
+    var askDelete by remember { mutableStateOf(false) }
+    if (askDelete) {
+        Confirm(
+            title = "Видалити правило?",
+            text = "Правило «${rule.name}» зникне назавжди.",
+            yes = "Видалити",
+            onYes = {
+                askDelete = false
+                Notifier.cancel(context, rule.id)
+                Store.delete(rule.id)
+                Triggers.sync(context)
+            },
+            onNo = { askDelete = false },
+        )
+    }
+    Panel(
+        Modifier.combinedClickable(
+            onClickLabel = "Змінити правило",
+            onLongClickLabel = "Клонувати або видалити",
+            onLongClick = { menu = true },
+            onClick = { nav.edit(rule) },
+        )
+    ) {
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuItem(
+                text = { Text("Клонувати") },
+                onClick = {
+                    menu = false
+                    nav.clone(rule)
+                },
+            )
+            DropdownMenuItem(
+                text = { Text("Видалити") },
+                onClick = {
+                    menu = false
+                    askDelete = true
+                },
+            )
+        }
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             RoundIcon(sourceIcon(rule.source), active = rule.enabled)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -126,7 +174,7 @@ private fun RuleCard(rule: Rule, onOpen: () -> Unit) {
                 checked = rule.enabled,
                 onCheckedChange = { on ->
                     Store.save(rule.copy(enabled = on))
-                    if (on) Store.setLastFired(rule.id, 0)
+                    if (on) Store.resetFired(rule.id)
                     Triggers.sync(context)
                     if (!on) {
                         Notifier.cancel(context, rule.id)
@@ -146,9 +194,13 @@ fun sourceIcon(source: Source): Int = when (source) {
 }
 
 @Composable
-private fun ParkingCard(nav: Nav) {
-    val parked = Store.parked
-    Panel(if (parked != null) Modifier.clickable { nav.screen = Screen.PARKING } else Modifier) {
+private fun ParkingCard(nav: Nav, car: Car) {
+    val parked = car.parked
+    val open = Modifier.clickable {
+        nav.car = car.address
+        nav.screen = Screen.PARKING
+    }
+    Panel(if (parked != null) open else Modifier) {
         Row(
             Modifier.padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -156,10 +208,10 @@ private fun ParkingCard(nav: Nav) {
         ) {
             RoundIcon(R.drawable.ic_car, active = parked != null)
             Column(Modifier.weight(1f)) {
-                Text("Де машина", style = MaterialTheme.typography.titleMedium)
+                Text(car.name, style = MaterialTheme.typography.titleMedium)
                 Hint(
                     if (parked != null) "Припарковано ${parkedAt(parked.time)} · показати на карті"
-                    else "Місце збережеться, коли ${Store.carName} від’єднається"
+                    else "Місце збережеться, коли машина від’єднається"
                 )
             }
         }

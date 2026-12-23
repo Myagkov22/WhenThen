@@ -3,14 +3,16 @@ package com.myagkov.whenthen.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -34,9 +36,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.myagkov.whenthen.R
+import com.myagkov.whenthen.data.Source
+import com.myagkov.whenthen.data.Trigger
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -120,7 +126,7 @@ fun RoundIcon(@DrawableRes icon: Int, active: Boolean = true) {
     }
 }
 
-/** Велика плитка з іконкою, як у шторці швидких налаштувань. */
+/** Плитка-значок, як у шторці швидких налаштувань. [label] лише для озвучення екрана. */
 @Composable
 fun Tile(
     label: String,
@@ -130,21 +136,64 @@ fun Tile(
     onClick: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val back = if (selected) scheme.primary else scheme.surfaceVariant
-    val front = if (selected) scheme.onPrimary else scheme.onSurfaceVariant
-    Row(
+    Box(
         modifier
-            .heightIn(min = 72.dp)
+            .height(72.dp)
             .clip(RoundedCornerShape(if (selected) 20.dp else 36.dp))
-            .background(back)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 18.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .background(if (selected) scheme.primary else scheme.surfaceVariant)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick),
+        contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), contentDescription = null, tint = front, modifier = Modifier.size(26.dp))
-        Text(label, style = MaterialTheme.typography.titleMedium, color = front, maxLines = 1)
+        Icon(
+            painterResource(icon),
+            contentDescription = label,
+            tint = if (selected) scheme.onPrimary else scheme.onSurfaceVariant,
+            modifier = Modifier.size(30.dp),
+        )
     }
+}
+
+/** Одна кнопка з двох половин: прийшов / пішов. */
+@Composable
+fun EventSwitch(source: Source, trigger: Trigger, onChange: (Trigger) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(28.dp)
+    Row(Modifier.fillMaxWidth().height(56.dp).clip(shape).border(1.dp, scheme.outline, shape)) {
+        Trigger.entries.forEach { event ->
+            val selected = event == trigger
+            Box(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .background(if (selected) scheme.secondaryContainer else Color.Transparent)
+                    .selectable(selected = selected, role = Role.RadioButton) { onChange(event) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painterResource(eventIcon(source, event)),
+                    contentDescription = eventText(source, event),
+                    tint = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                    modifier = Modifier.size(26.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun eventIcon(source: Source, event: Trigger): Int {
+    val arrive = event == Trigger.CONNECT
+    return when (source) {
+        Source.BLUETOOTH -> if (arrive) R.drawable.ic_bluetooth_on else R.drawable.ic_bluetooth_off
+        Source.WIFI -> if (arrive) R.drawable.ic_wifi else R.drawable.ic_wifi_off
+        Source.PLACE -> if (arrive) R.drawable.ic_enter else R.drawable.ic_exit
+    }
+}
+
+fun eventText(source: Source, event: Trigger): String = when {
+    source == Source.PLACE && event == Trigger.CONNECT -> "Коли прийду"
+    source == Source.PLACE -> "Коли піду"
+    event == Trigger.CONNECT -> "Коли підключиться"
+    else -> "Коли відключиться"
 }
 
 @Composable
