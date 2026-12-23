@@ -1,0 +1,66 @@
+package com.myagkov.whenthen.data
+
+import java.time.LocalDateTime
+
+enum class Trigger { CONNECT, DISCONNECT }
+
+data class Rule(
+    /** 0 – правило ще не збережене. */
+    val id: Int = 0,
+    val name: String = "",
+    val enabled: Boolean = true,
+    val trigger: Trigger = Trigger.CONNECT,
+    /** Правило тримається за адресу, тож перейменування пристрою його не ламає. */
+    val address: String = "",
+    val deviceName: String = "",
+    val title: String = "",
+    val text: String = "",
+    val sound: Boolean = true,
+    val repeatUntilDone: Boolean = false,
+    val cooldown: Boolean = true,
+    val window: Boolean = false,
+    val fromMinute: Int = 6 * 60,
+    val toMinute: Int = 11 * 60,
+    /** 1 – понеділок, 7 – неділя. */
+    val days: Set<Int> = setOf(1, 2, 3, 4, 5),
+)
+
+enum class Decision { FIRE, DUPLICATE, COOLDOWN, OUT_OF_WINDOW }
+
+/** Чиста логіка без Android, перевіряється юніт-тестами. */
+object RuleLogic {
+    const val COOLDOWN_MS = 10 * 60_000L
+
+    /** Деякі пристрої підключаються двома каналами і дають дві події поспіль. */
+    const val DUPLICATE_MS = 15_000L
+
+    fun decide(rule: Rule, lastFired: Long, nowMs: Long, now: LocalDateTime): Decision {
+        val passed = nowMs - lastFired
+        val known = lastFired > 0 && passed >= 0
+        return when {
+            known && passed < DUPLICATE_MS -> Decision.DUPLICATE
+            rule.window && !inWindow(rule, now) -> Decision.OUT_OF_WINDOW
+            rule.cooldown && known && passed < COOLDOWN_MS -> Decision.COOLDOWN
+            else -> Decision.FIRE
+        }
+    }
+
+    fun inWindow(rule: Rule, now: LocalDateTime): Boolean {
+        val minute = now.hour * 60 + now.minute
+        val today = now.dayOfWeek.value
+        val yesterday = now.dayOfWeek.minus(1).value
+        val from = rule.fromMinute
+        val to = rule.toMinute
+        return when {
+            from == to -> today in rule.days
+            from < to -> today in rule.days && minute >= from && minute < to
+            // Проміжок через північ: після 00:00 рахується день, коли він почався.
+            else -> (minute >= from && today in rule.days) || (minute < to && yesterday in rule.days)
+        }
+    }
+
+    fun fill(template: String, device: String, time: String): String =
+        template.replace("{пристрій}", device).replace("{час}", time)
+
+    fun clock(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
+}

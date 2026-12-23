@@ -1,0 +1,89 @@
+package com.myagkov.whenthen
+
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import com.myagkov.whenthen.data.Rule
+import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.event.Notifier
+import com.myagkov.whenthen.ui.AppTheme
+import com.myagkov.whenthen.ui.DeviceScreen
+import com.myagkov.whenthen.ui.EditScreen
+import com.myagkov.whenthen.ui.LogScreen
+import com.myagkov.whenthen.ui.RulesScreen
+import com.myagkov.whenthen.ui.SettingsScreen
+
+enum class Screen { RULES, EDIT, DEVICE, SETTINGS, LOG }
+
+class Nav : ViewModel() {
+    var screen by mutableStateOf(Screen.RULES)
+    var original by mutableStateOf(Rule())
+    var draft by mutableStateOf(Rule())
+    var askDiscard by mutableStateOf(false)
+
+    /** Росте при кожному поверненні в застосунок, щоб екрани перечитали дозволи. */
+    var resumed by mutableIntStateOf(0)
+
+    fun edit(rule: Rule) {
+        original = rule
+        draft = rule
+        askDiscard = false
+        screen = Screen.EDIT
+    }
+
+    fun back() {
+        when (screen) {
+            Screen.EDIT -> if (draft != original) askDiscard = true else screen = Screen.RULES
+            Screen.DEVICE -> screen = Screen.EDIT
+            Screen.LOG -> screen = Screen.SETTINGS
+            else -> screen = Screen.RULES
+        }
+    }
+}
+
+class MainActivity : ComponentActivity() {
+    private val nav: Nav by viewModels()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        if (savedInstanceState == null) acknowledge(intent)
+        setContent {
+            AppTheme {
+                BackHandler(enabled = nav.screen != Screen.RULES) { nav.back() }
+                when (nav.screen) {
+                    Screen.RULES -> RulesScreen(nav)
+                    Screen.EDIT -> EditScreen(nav)
+                    Screen.DEVICE -> DeviceScreen(nav)
+                    Screen.SETTINGS -> SettingsScreen(nav)
+                    Screen.LOG -> LogScreen(nav)
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        acknowledge(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        nav.resumed++
+    }
+
+    /** Натиснули на звичайне сповіщення: воно зникає, отже нагадування побачили. */
+    private fun acknowledge(intent: Intent?) {
+        val rule = Store.rule(intent?.getIntExtra(Notifier.EXTRA_RULE, 0) ?: 0) ?: return
+        if (!rule.repeatUntilDone) Store.setActive(rule.id, false)
+    }
+}

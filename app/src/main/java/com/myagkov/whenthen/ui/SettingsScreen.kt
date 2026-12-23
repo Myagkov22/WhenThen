@@ -1,0 +1,108 @@
+package com.myagkov.whenthen.ui
+
+import android.content.Context
+import android.os.Build
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.myagkov.whenthen.Nav
+import com.myagkov.whenthen.Screen
+import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.event.Notifier
+
+@Composable
+fun SettingsScreen(nav: Nav) {
+    val context = LocalContext.current
+    val bluetooth = remember(nav.resumed) { Permissions.bluetooth(context) }
+    val notifications = remember(nav.resumed) { Notifier.allowed(context) }
+    val neverPaused = remember(nav.resumed) { neverPaused(context) }
+    val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+
+    Page(title = "Налаштування", onBack = { nav.back() }) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SectionTitle("Дозволи")
+            Panel {
+                Status("Пристрої поблизу", "Список Bluetooth і події підключення", bluetooth) {
+                    Permissions.openAppSettings(context)
+                }
+                Status("Сповіщення", "Щоб показувати пуш", notifications) {
+                    Permissions.openNotificationSettings(context)
+                }
+                Status(
+                    "Не призупиняти застосунок",
+                    "Вимкніть призупинення роботи, якщо застосунок не використовується. " +
+                        "Інакше Android згодом забере дозволи, бо ви рідко його відкриваєте",
+                    neverPaused,
+                ) { Permissions.openAppSettings(context) }
+            }
+            SectionTitle("Робота")
+            Panel(Modifier.clickable { nav.screen = Screen.LOG }) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Журнал спрацювань", style = MaterialTheme.typography.bodyLarge)
+                    Hint("Останні 200 подій: що спрацювало, а що пропущено і чому")
+                }
+            }
+            Hint("WhenThen $version")
+        }
+    }
+}
+
+private fun neverPaused(context: Context): Boolean =
+    Build.VERSION.SDK_INT < 30 || context.packageManager.isAutoRevokeWhitelisted
+
+@Composable
+private fun Status(title: String, hint: String, ok: Boolean, onFix: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Hint(hint)
+        }
+        TextButton(onClick = onFix) { Text(if (ok) "Є" else "Відкрити") }
+    }
+}
+
+@Composable
+fun LogScreen(nav: Nav) {
+    Page(
+        title = "Журнал",
+        onBack = { nav.back() },
+        actions = {
+            if (Store.log.isNotEmpty()) {
+                TextButton(onClick = { Store.clearLog() }) { Text("Очистити") }
+            }
+        },
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(16.dp)) {
+            if (Store.log.isEmpty()) item { Hint("Поки що порожньо. Тут з’являться спрацювання правил.") }
+            items(Store.log) { LogLine(it) }
+        }
+    }
+}

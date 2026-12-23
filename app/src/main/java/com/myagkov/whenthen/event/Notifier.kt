@@ -1,0 +1,104 @@
+package com.myagkov.whenthen.event
+
+import android.annotation.SuppressLint
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import com.myagkov.whenthen.MainActivity
+import com.myagkov.whenthen.R
+import com.myagkov.whenthen.data.Rule
+import com.myagkov.whenthen.data.RuleLogic
+import com.myagkov.whenthen.data.Store
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+object Notifier {
+    const val EXTRA_RULE = "rule"
+    private const val LOUD = "reminders"
+    private const val QUIET = "reminders_quiet"
+    private const val TEST_ID = 1_000_000
+    private const val SNOOZE_MS = 5 * 60_000L
+
+    fun createChannels(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(
+            NotificationChannel(LOUD, "Нагадування", NotificationManager.IMPORTANCE_HIGH)
+                .apply { enableVibration(true) }
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(QUIET, "Нагадування без звуку", NotificationManager.IMPORTANCE_LOW)
+        )
+    }
+
+    fun allowed(context: Context): Boolean =
+        NotificationManagerCompat.from(context).areNotificationsEnabled()
+
+    /** [quiet] – повернення після змахування: без звуку й вібрації. */
+    @SuppressLint("MissingPermission")
+    fun show(context: Context, rule: Rule, quiet: Boolean = false, test: Boolean = false): Boolean {
+        if (!allowed(context)) return false
+        val id = if (test) TEST_ID else rule.id
+        val fired = if (test) 0L else Store.lastFired(rule.id)
+        val at = if (fired > 0) fired else System.currentTimeMillis()
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at))
+        val title = RuleLogic.fill(rule.title.ifBlank { rule.name }, rule.deviceName, time)
+        val text = RuleLogic.fill(rule.text, rule.deviceName, time)
+
+        val open = PendingIntent.getActivity(
+            context, id,
+            Intent(context, MainActivity::class.java).putExtra(EXTRA_RULE, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = NotificationCompat.Builder(context, if (rule.sound && !quiet) LOUD else QUIET)
+            .setSmallIcon(R.drawable.ic_bell)
+            .setColor(0xFF00658E.toInt())
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(open)
+            .setAutoCancel(!rule.repeatUntilDone || test)
+            .addAction(0, "Готово", action(context, ActionReceiver.DONE, id))
+        if (!test) {
+            builder
+                .addAction(0, "Нагадати через 5 хв", action(context, ActionReceiver.SNOOZE, id))
+                .setDeleteIntent(action(context, ActionReceiver.SWIPED, id))
+        }
+        NotificationManagerCompat.from(context).notify(id, builder.build())
+        return true
+    }
+
+    fun snooze(context: Context, id: Int) {
+        NotificationManagerCompat.from(context).cancel(id)
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val at = System.currentTimeMillis() + SNOOZE_MS
+        val intent = action(context, ActionReceiver.REMIND, id)
+        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        }
+    }
+
+    /** Прибирає і саме сповіщення, і відкладене нагадування. */
+    fun cancel(context: Context, id: Int) {
+        NotificationManagerCompat.from(context).cancel(id)
+        context.getSystemService(AlarmManager::class.java)
+            .cancel(action(context, ActionReceiver.REMIND, id))
+    }
+
+    private fun action(context: Context, name: String, id: Int): PendingIntent =
+        PendingIntent.getBroadcast(
+            context, id,
+            Intent(context, ActionReceiver::class.java).setAction(name).putExtra(EXTRA_RULE, id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+}

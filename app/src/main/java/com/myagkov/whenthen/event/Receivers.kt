@@ -1,0 +1,62 @@
+package com.myagkov.whenthen.event
+
+import android.bluetooth.BluetoothDevice
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.IntentCompat
+import com.myagkov.whenthen.data.Store
+
+/** Android сам будить застосунок на ці події, фонова служба не потрібна. */
+class BluetoothReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val connected = when (intent.action) {
+            BluetoothDevice.ACTION_ACL_CONNECTED -> true
+            BluetoothDevice.ACTION_ACL_DISCONNECTED -> false
+            else -> return
+        }
+        val device = IntentCompat.getParcelableExtra(
+            intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java
+        ) ?: return
+        Engine.onBluetooth(context, device.address, connected)
+    }
+}
+
+/** Кнопки та змахування сповіщення. */
+class ActionReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getIntExtra(Notifier.EXTRA_RULE, 0)
+        val rule = Store.rule(id)
+        if (rule == null) { // тестове сповіщення або вже видалене правило
+            Notifier.cancel(context, id)
+            return
+        }
+        when (intent.action) {
+            DONE -> {
+                Notifier.cancel(context, id)
+                Store.setActive(id, false)
+                Store.addLog(rule, "натиснуто «Готово»")
+            }
+            SNOOZE -> {
+                Notifier.snooze(context, id)
+                Store.addLog(rule, "відкладено на 5 хвилин")
+            }
+            REMIND -> if (rule.enabled && Store.isActive(id)) {
+                Notifier.show(context, rule)
+                Store.addLog(rule, "нагадано ще раз")
+            }
+            SWIPED -> if (rule.enabled && rule.repeatUntilDone && Store.isActive(id)) {
+                Notifier.show(context, rule, quiet = true)
+            } else {
+                Store.setActive(id, false)
+            }
+        }
+    }
+
+    companion object {
+        const val DONE = "com.myagkov.whenthen.DONE"
+        const val SNOOZE = "com.myagkov.whenthen.SNOOZE"
+        const val REMIND = "com.myagkov.whenthen.REMIND"
+        const val SWIPED = "com.myagkov.whenthen.SWIPED"
+    }
+}

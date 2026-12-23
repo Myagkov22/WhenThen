@@ -1,0 +1,13 @@
+package com.myagkov.whenthen
+
+import android.app.Application
+import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.event.Notifier
+
+class App : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        Store.init(this)
+        Notifier.createChannels(this)
+    }
+}
