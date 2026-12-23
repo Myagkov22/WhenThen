@@ -66,6 +66,8 @@ data class QuietHours(
     val enabled: Boolean = false,
     val fromMinute: Int = 23 * 60,
     val toMinute: Int = 7 * 60,
+    /** Не стежити в цей час за Wi-Fi й місцями зовсім. Bluetooth нічого не коштує, його лишаємо. */
+    val pause: Boolean = true,
 )
 
 enum class Decision { FIRE, DUPLICATE, COOLDOWN, OUT_OF_WINDOW }
@@ -119,6 +121,24 @@ object RuleLogic {
         radius < 1000 -> "$radius м"
         radius % 1000 == 0 -> "${radius / 1000} км"
         else -> "${radius / 1000},${"%03d".format(radius % 1000).trimEnd('0')} км"
+    }
+
+    /** Чи треба зараз стежити за мережею або місцем заради цього правила. */
+    fun isWatched(rule: Rule, quiet: QuietHours, now: LocalDateTime): Boolean =
+        rule.enabled && rule.source != Source.BLUETOOTH &&
+            (!rule.window || inWindow(rule, now)) &&
+            !(quiet.pause && isQuiet(quiet, now.hour * 60 + now.minute))
+
+    /** Коли набір правил, за якими стежимо, зміниться наступного разу. null – ніколи. */
+    fun nextChange(rules: List<Rule>, quiet: QuietHours, now: LocalDateTime): LocalDateTime? {
+        fun watched(at: LocalDateTime) = rules.filter { isWatched(it, quiet, at) }.map { it.id }
+        val current = watched(now)
+        val edges = (rules.filter { it.window }.flatMap { listOf(it.fromMinute, it.toMinute) } +
+            quiet.fromMinute + quiet.toMinute + 0).distinct().sorted()
+        val midnight = now.toLocalDate().atStartOfDay()
+        return (0L..8L).asSequence()
+            .flatMap { day -> edges.asSequence().map { midnight.plusDays(day).plusMinutes(it.toLong()) } }
+            .firstOrNull { it > now && watched(it) != current }
     }
 
     fun isQuiet(quiet: QuietHours, minute: Int): Boolean {

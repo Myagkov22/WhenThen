@@ -4,6 +4,7 @@ import com.myagkov.whenthen.data.Decision
 import com.myagkov.whenthen.data.QuietHours
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
+import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Trigger
 import java.time.LocalDateTime
 import org.junit.Assert.assertEquals
@@ -40,6 +41,27 @@ class RuleLogicTest {
         assertTrue(RuleLogic.inWindow(r, wed.withHour(23)))
         assertTrue(RuleLogic.inWindow(r, wed.plusDays(1).withHour(1)))
         assertFalse(RuleLogic.inWindow(r, wed.withHour(1)))
+    }
+
+    @Test fun watchOnlyWhenNeeded() {
+        val off = QuietHours(enabled = false)
+        val night = QuietHours(enabled = true) // 23:00–07:00
+        val home = Rule(id = 1, source = Source.WIFI)
+        val morning = home.copy(id = 2, window = true) // будні 06:00–11:00, зараз середа 08:00
+        assertTrue(RuleLogic.isWatched(home, off, wed))
+        assertFalse(RuleLogic.isWatched(home.copy(enabled = false), off, wed))
+        assertFalse(RuleLogic.isWatched(home.copy(source = Source.BLUETOOTH), off, wed))
+        assertFalse(RuleLogic.isWatched(home, night, wed.withHour(2)))
+        assertTrue(RuleLogic.isWatched(home, night.copy(pause = false), wed.withHour(2)))
+        assertFalse(RuleLogic.isWatched(morning, off, wed.withHour(12)))
+
+        assertEquals(null, RuleLogic.nextChange(listOf(home), off, wed))
+        assertEquals(null, RuleLogic.nextChange(emptyList(), night, wed))
+        assertEquals(wed.withHour(23), RuleLogic.nextChange(listOf(home), night, wed))
+        assertEquals(wed.plusDays(1).withHour(7), RuleLogic.nextChange(listOf(home), night, wed.withHour(23)))
+        assertEquals(wed.withHour(11), RuleLogic.nextChange(listOf(morning), off, wed))
+        // п'ятниця після обіду → понеділок 06:00
+        assertEquals(wed.plusDays(5).withHour(6), RuleLogic.nextChange(listOf(morning), off, wed.plusDays(2).withHour(12)))
     }
 
     @Test fun radius() {

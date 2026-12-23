@@ -22,6 +22,7 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.os.HandlerCompat
+import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 
 /**
@@ -42,17 +43,14 @@ object WifiMonitor {
     /** Запущена служба, якщо вона є. */
     var service: WifiService? = null
 
-    /** До цього моменту знайдені мережі лише запам'ятовуємо, без сповіщень. */
-    var baselineUntil = 0L
-
     /** Вмикає службу, якщо є ввімкнені правила Wi-Fi, інакше вимикає. */
     fun sync(context: Context, baseline: Boolean) {
         val intent = Intent(context, WifiService::class.java).putExtra(EXTRA_BASELINE, baseline)
         val running = service
-        if (Store.hasWifiRules() && running != null) {
+        if (Store.watched(Source.WIFI).isNotEmpty() && running != null) {
             // Не запускаємо повторно: інакше змахнуте сповіщення служби поверталося б.
             running.refresh(baseline)
-        } else if (Store.hasWifiRules()) {
+        } else if (Store.watched(Source.WIFI).isNotEmpty()) {
             runCatching { ContextCompat.startForegroundService(context, intent) }
                 .onFailure { Log.w("WhenThen", "Wi-Fi service was not started", it) }
         } else {
@@ -62,12 +60,13 @@ object WifiMonitor {
         }
     }
 
-    fun connected(context: Context, ssid: String) {
+    /** [silent] – мережа вже була, коли почали стежити: запам'ятовуємо без сповіщення. */
+    fun connected(context: Context, ssid: String, silent: Boolean) {
         alarms(context).cancel(lostIntent(context, ssid))
         Store.markSeen(ssid)
         if (ssid in Store.present) return
         Store.updatePresent(Store.present + ssid)
-        if (SystemClock.elapsedRealtime() < baselineUntil) return
+        if (silent) return
         Store.addSystemLog(ssid, "мережу Wi-Fi підключено")
         Engine.onWifi(context, ssid, connected = true)
     }
@@ -137,6 +136,8 @@ class WifiService : Service() {
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var started = false
     private var askedAt = 0L
+    private var baselineUntil = 0L
+    private val existing = mutableSetOf<Network>()
     private val handler = Handler(Looper.getMainLooper())
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -146,7 +147,7 @@ class WifiService : Service() {
         val ok = runCatching {
             ServiceCompat.startForeground(this, Notifier.MONITOR_ID, Notifier.monitor(this), type)
         }.isSuccess
-        if (!ok || !Store.hasWifiRules()) {
+        if (!ok || !Store.watched(Source.WIFI).isNotEmpty()) {
             stopSelf()
             return START_NOT_STICKY
         }
@@ -165,7 +166,8 @@ class WifiService : Service() {
     /** Якщо назв ще не знаємо (наприклад, щойно дали дозвіл), підписуємося заново. */
     fun refresh(baseline: Boolean) {
         if (WifiMonitor.current.isNotEmpty()) return
-        if (baseline) WifiMonitor.baselineUntil = SystemClock.elapsedRealtime() + 5_000
+        // Мережі, які система назве одразу, вже були до нас. Їхні імена можуть прийти пізніше.
+        if (baseline) baselineUntil = SystemClock.elapsedRealtime() + 3_000
         subscribe()
     }
 
@@ -181,7 +183,10 @@ class WifiService : Service() {
         // Без FLAG_INCLUDE_LOCATION_INFO: з ним система видає назву мережі при кожній зміні
         // сигналу й щоразу записує це як доступ до геоданих. Назву питаємо самі, один раз.
         val next = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) = askName(network, attempt = 0)
+            override fun onAvailable(network: Network) {
+                if (SystemClock.elapsedRealtime() < baselineUntil) existing += network
+                askName(network, attempt = 0)
+            }
 
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                 // Назву не дізналися (наприклад, геолокацію було вимкнено): пробуємо зрідка.
@@ -219,11 +224,12 @@ class WifiService : Service() {
 
     private fun seen(network: Network, ssid: String) {
         WifiMonitor.current[network] = ssid
-        WifiMonitor.connected(this, ssid)
+        WifiMonitor.connected(this, ssid, silent = network in existing)
     }
 
     private fun lost(network: Network) {
         handler.removeCallbacksAndMessages(network)
+        existing -= network
         WifiMonitor.current.remove(network)?.let(::gone)
     }
 
@@ -241,9 +247,15 @@ class WifiLostReceiver : BroadcastReceiver() {
 /** Повертає службу й зони після перезавантаження телефона та оновлення застосунку. */
 class StartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
-            WifiMonitor.sync(context, baseline = false)
-            Geofences.sync(context, force = true)
+        when (intent.action) {
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
+                WifiMonitor.sync(context, baseline = false)
+                Geofences.sync(context, force = true)
+                Triggers.schedule(context)
+            }
+            // Годинник або часовий пояс змінився, чи настав час одного з правил.
+            Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Triggers.ACTION_TICK ->
+                Triggers.sync(context)
         }
     }
 }

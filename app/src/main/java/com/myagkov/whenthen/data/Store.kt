@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.time.LocalDateTime
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -48,6 +49,7 @@ object Store {
             prefs.getBoolean("quiet", hours.enabled),
             prefs.getInt("quietFrom", hours.fromMinute),
             prefs.getInt("quietTo", hours.toMinute),
+            prefs.getBoolean("quietPause", hours.pause),
         )
         present = strings("present").toSet()
         fences = strings("fences").toSet()
@@ -57,7 +59,8 @@ object Store {
     fun updateQuiet(hours: QuietHours) {
         quiet = hours
         prefs.edit().putBoolean("quiet", hours.enabled)
-            .putInt("quietFrom", hours.fromMinute).putInt("quietTo", hours.toMinute).commit()
+            .putInt("quietFrom", hours.fromMinute).putInt("quietTo", hours.toMinute)
+            .putBoolean("quietPause", hours.pause).commit()
     }
 
     /** Вибір машин у налаштуваннях. Збережені місця тих, що лишилися, не губимо. */
@@ -107,7 +110,11 @@ object Store {
     fun needsLocation(): Boolean =
         cars.isNotEmpty() || rules.any { it.enabled && it.source != Source.BLUETOOTH }
 
-    fun hasWifiRules(): Boolean = rules.any { it.enabled && it.source == Source.WIFI }
+    /** Правила Wi-Fi або місць, за якими треба стежити саме зараз. */
+    fun watched(source: Source): List<Rule> {
+        val now = LocalDateTime.now()
+        return rules.filter { it.source == source && RuleLogic.isWatched(it, quiet, now) }
+    }
 
     fun updatePresent(networks: Set<String>) {
         present = networks
