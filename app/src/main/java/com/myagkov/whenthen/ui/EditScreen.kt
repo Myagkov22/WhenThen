@@ -1,6 +1,9 @@
 package com.myagkov.whenthen.ui
 
 import android.app.TimePickerDialog
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -10,6 +13,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -49,7 +53,7 @@ import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
 import com.myagkov.whenthen.event.Notifier
-import com.myagkov.whenthen.event.WifiMonitor
+import com.myagkov.whenthen.event.Triggers
 
 private val DAYS = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд")
 
@@ -60,6 +64,7 @@ fun EditScreen(nav: Nav) {
     val rule = nav.draft
     val isNew = rule.id == 0
     val wifi = rule.source == Source.WIFI
+    val place = rule.source == Source.PLACE
     val scroll = rememberScrollState()
     var showWindow by remember { mutableIntStateOf(0) }
     LaunchedEffect(showWindow) {
@@ -105,8 +110,8 @@ fun EditScreen(nav: Nav) {
                 Button(
                     onClick = {
                         when {
-                            rule.address.isEmpty() -> toast(if (wifi) "Виберіть мережу" else "Виберіть пристрій")
-                            rule.title.isBlank() && rule.text.isBlank() -> toast("Напишіть текст нагадування")
+                            rule.address.isEmpty() -> toast(if (place) "Виберіть місце" else if (wifi) "Виберіть мережу" else "Виберіть пристрій")
+                            !rule.hasPush && rule.appPackage.isEmpty() -> toast("Напишіть текст нагадування або виберіть застосунок")
                             rule.window && rule.days.isEmpty() -> toast("Виберіть хоча б один день")
                             else -> {
                                 if (!isNew) {
@@ -114,8 +119,9 @@ fun EditScreen(nav: Nav) {
                                     Notifier.cancel(context, rule.id)
                                     Store.setActive(rule.id, false)
                                 }
-                                Store.save(named(rule))
-                                WifiMonitor.sync(context, baseline = true)
+                                val saved = Store.save(named(rule).copy(enabled = true))
+                                Store.setLastFired(saved.id, 0)
+                                Triggers.sync(context)
                                 nav.screen = Screen.RULES
                             }
                         }
@@ -151,38 +157,53 @@ fun EditScreen(nav: Nav) {
                 ).forEach { (source, label, icon) ->
                     Tile(label, icon, selected = rule.source == source, modifier = Modifier.weight(1f)) {
                         if (rule.source != source) {
-                            change(rule.copy(source = source, address = "", deviceName = ""))
+                            change(rule.copy(source = source, address = "", deviceName = "", networks = emptyList()))
                         }
                     }
+                }
+            }
+            Tile("Місце на карті", R.drawable.ic_place, place, Modifier.fillMaxWidth()) {
+                if (!place) {
+                    change(
+                        rule.copy(source = Source.PLACE, address = "", deviceName = "", networks = emptyList())
+                    )
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = rule.trigger == Trigger.CONNECT,
                     onClick = { change(rule.copy(trigger = Trigger.CONNECT)) },
-                    label = { Text("Підключення") },
+                    label = { Text(if (place) "Вхід у зону" else "Підключення") },
                 )
                 FilterChip(
                     selected = rule.trigger == Trigger.DISCONNECT,
                     onClick = { change(rule.copy(trigger = Trigger.DISCONNECT)) },
-                    label = { Text("Відключення") },
+                    label = { Text(if (place) "Вихід із зони" else "Відключення") },
                 )
             }
-            Panel(Modifier.clickable { nav.screen = if (wifi) Screen.NETWORK else Screen.DEVICE }) {
+            Panel(Modifier.clickable { 
+                nav.screen = when (rule.source) {
+                    Source.BLUETOOTH -> Screen.DEVICE
+                    Source.WIFI -> Screen.NETWORK
+                    Source.PLACE -> Screen.PLACE
+                }
+            }) {
                 Row(
                     Modifier.padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RoundIcon(if (wifi) R.drawable.ic_wifi else R.drawable.ic_bluetooth, active = rule.address.isNotEmpty())
+                    RoundIcon(sourceIcon(rule.source), active = rule.address.isNotEmpty())
                     Column {
                         Text(
-                            rule.deviceName.ifEmpty { if (wifi) "Вибрати мережу" else "Вибрати пристрій" },
+                            rule.deviceName.ifEmpty { if (place) "Вибрати на карті" else if (wifi) "Вибрати мережу" else "Вибрати пристрій" },
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Hint(
                             when {
-                                wifi -> "Мережа Wi-Fi"
+                                place && rule.address.isNotEmpty() -> "Радіус ${rule.radius} м"
+                                place -> "Торкніться, щоб відкрити карту"
+                                wifi -> "Одна або кілька мереж Wi-Fi"
                                 rule.address.isEmpty() -> "Зі списку пристроїв телефона"
                                 else -> rule.address
                             }
@@ -193,6 +214,10 @@ fun EditScreen(nav: Nav) {
 
             if (wifi && rule.trigger == Trigger.DISCONNECT) {
                 Hint("Спрацює, якщо мережі немає 2 хвилини поспіль. Короткі обриви не рахуються.")
+            }
+
+            if (place) {
+                Hint("Android помічає вхід або вихід за кілька хвилин, а не миттєво. Так він береже батарею.")
             }
 
             SectionTitle("Пуш-сповіщення")
@@ -213,7 +238,7 @@ fun EditScreen(nav: Nav) {
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(if (wifi) "{мережа}" else "{пристрій}", "{час}").forEach { mark ->
+                listOf(if (place) "{місце}" else if (wifi) "{мережа}" else "{пристрій}", "{час}").forEach { mark ->
                     AssistChip(
                         onClick = {
                             val gap = if (rule.text.isEmpty() || rule.text.endsWith(" ")) "" else " "
@@ -230,10 +255,56 @@ fun EditScreen(nav: Nav) {
                 rule.repeatUntilDone,
             ) { change(rule.copy(repeatUntilDone = it)) }
 
+            SectionTitle("Відкрити застосунок")
+            Panel(Modifier.clickable { nav.screen = Screen.APP }) {
+                Row(
+                    Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp).heightIn(min = 48.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        rule.appLabel.ifEmpty { "Вибрати, наприклад навігатор" },
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    if (rule.appPackage.isNotEmpty()) {
+                        TextButton(
+                            onClick = { change(rule.copy(appPackage = "", appLabel = "", autoOpen = false)) }
+                        ) { Text("Прибрати") }
+                    }
+                }
+            }
+            if (rule.appPackage.isNotEmpty()) {
+                SwitchRow(
+                    "Відкривати самому",
+                    if (rule.autoOpen) "Працює, коли екран увімкнено й телефон розблоковано"
+                    else "Зараз у пуші буде кнопка «Відкрити»",
+                    rule.autoOpen,
+                ) { change(rule.copy(autoOpen = it)) }
+                val overlay = remember(nav.resumed) { Settings.canDrawOverlays(context) }
+                if (rule.autoOpen && !overlay) {
+                    Hint("Потрібен дозвіл «Показ поверх інших застосунків». Без нього Android не дає відкривати застосунки з фону.")
+                    OutlinedButton(
+                        onClick = {
+                            context.startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:${context.packageName}"),
+                                )
+                            )
+                        }
+                    ) { Text("Дати дозвіл") }
+                }
+            }
+
             SectionTitle("Додатково")
             SwitchRow(
+                "Лише один раз",
+                "Правило спрацює і саме вимкнеться",
+                rule.once,
+            ) { change(rule.copy(once = it)) }
+            SwitchRow(
                 "Не частіше ніж раз на 10 хвилин",
-                if (wifi) "Щоб не нагадувати повторно, якщо вийшли ненадовго" else "Машина може перепідключатися на світлофорі",
+                if (wifi || place) "Щоб не нагадувати повторно, якщо вийшли ненадовго" else "Машина може перепідключатися на світлофорі",
                 rule.cooldown,
             ) { change(rule.copy(cooldown = it)) }
             SwitchRow("Лише у вибраний час", null, rule.window) {
@@ -269,7 +340,7 @@ fun EditScreen(nav: Nav) {
             onYes = {
                 Notifier.cancel(context, rule.id)
                 Store.delete(rule.id)
-                WifiMonitor.sync(context, baseline = true)
+                Triggers.sync(context)
                 nav.screen = Screen.RULES
             },
             onNo = { askDelete = false },

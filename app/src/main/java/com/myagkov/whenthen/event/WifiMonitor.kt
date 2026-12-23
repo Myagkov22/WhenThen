@@ -22,7 +22,6 @@ import android.os.SystemClock
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 
 /**
@@ -70,7 +69,7 @@ object WifiMonitor {
         Store.updatePresent(Store.present + ssid)
         if (SystemClock.elapsedRealtime() < baselineUntil) return
         Store.addSystemLog(ssid, "мережу Wi-Fi підключено")
-        Engine.onEvent(context, Source.WIFI, ssid, connected = true)
+        Engine.onWifi(context, ssid, connected = true)
     }
 
     /** Будильник, а не таймер: у сплячому телефоні таймер зупиняється. */
@@ -95,7 +94,7 @@ object WifiMonitor {
         }
         Store.updatePresent(Store.present - ssid)
         Store.addSystemLog(ssid, "мережі Wi-Fi немає вже 2 хвилини")
-        Engine.onEvent(context, Source.WIFI, ssid, connected = false)
+        Engine.onWifi(context, ssid, connected = false)
     }
 
     /** null – немає Wi-Fi, немає дозволу або вимкнено геолокацію. */
@@ -224,11 +223,12 @@ class WifiLostReceiver : BroadcastReceiver() {
     }
 }
 
-/** Повертає службу після перезавантаження телефона та оновлення застосунку. */
+/** Повертає службу й зони після перезавантаження телефона та оновлення застосунку. */
 class StartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED || intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
             WifiMonitor.sync(context, baseline = false)
+            Geofences.sync(context, force = true)
         }
     }
 }

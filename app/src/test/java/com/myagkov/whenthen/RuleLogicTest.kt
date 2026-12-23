@@ -41,6 +41,15 @@ class RuleLogicTest {
         assertFalse(RuleLogic.inWindow(r, wed.withHour(1)))
     }
 
+    @Test fun networkGroup() {
+        val home = listOf("Home", "Home_5G")
+        assertTrue(RuleLogic.groupChanged(home, "Home", setOf("Home"))) // прийшли
+        assertFalse(RuleLogic.groupChanged(home, "Home_5G", setOf("Home", "Home_5G"))) // перемкнулися
+        assertFalse(RuleLogic.groupChanged(home, "Home", setOf("Home_5G"))) // стара мережа зникла
+        assertTrue(RuleLogic.groupChanged(home, "Home_5G", emptySet())) // пішли
+        assertFalse(RuleLogic.groupChanged(home, "Cafe", emptySet()))
+    }
+
     @Test fun quietHours() {
         val night = QuietHours(enabled = true)
         assertTrue(RuleLogic.isQuiet(night, 23 * 60))

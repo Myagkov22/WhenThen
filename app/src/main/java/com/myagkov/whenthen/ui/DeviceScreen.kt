@@ -25,10 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Nav
-import com.myagkov.whenthen.Screen
 
 @Composable
-fun DeviceScreen(nav: Nav) {
+fun DeviceScreen(nav: Nav, selected: String, onPick: (Device) -> Unit) {
     val context = LocalContext.current
     val allowed = remember(nav.resumed) { Permissions.bluetooth(context) }
     val on = remember(nav.resumed) { Devices.bluetoothOn(context) }
@@ -65,10 +64,7 @@ fun DeviceScreen(nav: Nav) {
             }
             items(devices, key = { it.address }) { device ->
                 Panel(
-                    Modifier.clickable {
-                        nav.draft = nav.draft.copy(address = device.address, deviceName = device.name)
-                        nav.screen = Screen.EDIT
-                    }
+                    Modifier.clickable { onPick(device) }
                 ) {
                     Row(
                         Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
@@ -80,7 +76,7 @@ fun DeviceScreen(nav: Nav) {
                             Text(device.name, style = MaterialTheme.typography.bodyLarge)
                             Hint(device.kind + if (device.connected) " · підключено зараз" else "")
                         }
-                        RadioButton(selected = device.address == nav.draft.address, onClick = null)
+                        RadioButton(selected = device.address == selected, onClick = null)
                     }
                 }
             }

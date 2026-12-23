@@ -2,7 +2,7 @@ package com.myagkov.whenthen.data
 
 import java.time.LocalDateTime
 
-enum class Source { BLUETOOTH, WIFI }
+enum class Source { BLUETOOTH, WIFI, PLACE }
 
 enum class Trigger { CONNECT, DISCONNECT }
 
@@ -26,7 +26,24 @@ data class Rule(
     val toMinute: Int = 11 * 60,
     /** 1 – понеділок, 7 – неділя. */
     val days: Set<Int> = setOf(1, 2, 3, 4, 5),
-)
+    /** Wi-Fi: мережі одного місця, наприклад Home і Home_5G. */
+    val networks: List<String> = emptyList(),
+    /** Місце: центр і радіус зони в метрах. */
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
+    val radius: Int = 150,
+    /** Спрацювало один раз і вимкнулося. */
+    val once: Boolean = false,
+    /** Застосунок, який пропонуємо або відкриваємо. */
+    val appPackage: String = "",
+    val appLabel: String = "",
+    val autoOpen: Boolean = false,
+) {
+    val hasPush: Boolean get() = title.isNotBlank() || text.isNotBlank()
+}
+
+/** Де залишили машину. */
+data class ParkedCar(val lat: Double, val lon: Double, val accuracy: Int, val time: Long)
 
 /** Тихі години: сповіщення приходять, але без звуку й вібрації. */
 data class QuietHours(
@@ -69,6 +86,13 @@ object RuleLogic {
         }
     }
 
+    /**
+     * Чи змінилося щось для групи мереж. Перехід Home → Home_5G – ні: інша мережа
+     * групи ще «на місці», тому це не прихід і не вихід.
+     */
+    fun groupChanged(networks: List<String>, ssid: String, present: Set<String>): Boolean =
+        ssid in networks && networks.none { it != ssid && it in present }
+
     fun isQuiet(quiet: QuietHours, minute: Int): Boolean {
         val from = quiet.fromMinute
         val to = quiet.toMinute
@@ -80,7 +104,7 @@ object RuleLogic {
     }
 
     fun fill(template: String, device: String, time: String): String =
-        template.replace("{пристрій}", device).replace("{мережа}", device).replace("{час}", time)
+        template.replace("{пристрій}", device).replace("{мережа}", device).replace("{місце}", device).replace("{час}", time)
 
     fun clock(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
 }

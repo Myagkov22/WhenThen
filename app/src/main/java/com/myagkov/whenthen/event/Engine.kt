@@ -1,44 +1,102 @@
 package com.myagkov.whenthen.event
 
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import com.myagkov.whenthen.data.Decision
+import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
 import java.time.LocalDateTime
 
-/** Вирішує, які правила спрацьовують на подію Bluetooth або Wi-Fi. */
+/** Вирішує, які правила спрацьовують на подію Bluetooth, Wi-Fi або місця. */
 object Engine {
-    fun onEvent(context: Context, source: Source, key: String, connected: Boolean) {
-        val now = System.currentTimeMillis()
-        val event = if (connected) Trigger.CONNECT else Trigger.DISCONNECT
+    fun onBluetooth(context: Context, address: String, connected: Boolean) =
+        handle(context, connected, "пристрій від’єднався") {
+            it.source == Source.BLUETOOTH && it.address == address
+        }
 
-        Store.rules.filter { it.enabled && it.source == source && it.address == key }.forEach { rule ->
+    /** [Store.present] на цей момент уже оновлено. */
+    fun onWifi(context: Context, ssid: String, connected: Boolean) =
+        handle(context, connected, "мережі вже немає") {
+            it.source == Source.WIFI && RuleLogic.groupChanged(it.networks, ssid, Store.present)
+        }
+
+    fun onPlace(context: Context, ruleIds: Set<Int>, entered: Boolean) =
+        handle(context, entered, "ви вийшли із зони") { it.source == Source.PLACE && it.id in ruleIds }
+
+    private fun handle(context: Context, arrived: Boolean, gone: String, match: (Rule) -> Boolean) {
+        val now = System.currentTimeMillis()
+        val event = if (arrived) Trigger.CONNECT else Trigger.DISCONNECT
+        var usedOnce = false
+
+        Store.rules.filter(match).forEach { rule ->
             // Вийшли з машини – нагадування «сів у машину» вже не потрібне.
             // Паузу скидаємо: якщо зв'язок лише блимнув, нагадування з'явиться знову.
-            if (!connected && rule.trigger == Trigger.CONNECT && Store.isActive(rule.id)) {
+            // Разове не чіпаємо: воно вже вимкнулося і вдруге не прийде.
+            if (!arrived && rule.trigger == Trigger.CONNECT && !rule.once && Store.isActive(rule.id)) {
                 Notifier.cancel(context, rule.id)
                 Store.setActive(rule.id, false)
                 Store.setLastFired(rule.id, 0)
-                Store.addLog(rule, if (source == Source.WIFI) "сповіщення прибрано: мережі вже немає" else "сповіщення прибрано: пристрій від’єднався")
+                Store.addLog(rule, "сповіщення прибрано: $gone")
             }
-            if (rule.trigger != event) return@forEach
+            if (!rule.enabled || rule.trigger != event) return@forEach
 
             when (RuleLogic.decide(rule, Store.lastFired(rule.id), now, LocalDateTime.now())) {
                 Decision.DUPLICATE -> Unit
                 Decision.COOLDOWN -> Store.addLog(rule, "пропущено: минуло менше ніж 10 хвилин")
                 Decision.OUT_OF_WINDOW -> Store.addLog(rule, "пропущено: поза проміжком часу")
                 Decision.FIRE -> {
-                    Store.setLastFired(rule.id, now)
-                    if (Notifier.show(context, rule)) {
-                        Store.setActive(rule.id, true)
-                        Store.addLog(rule, "сповіщення показано")
-                    } else {
-                        Store.addLog(rule, "не показано: сповіщення заборонені")
+                    fire(context, rule, now)
+                    if (rule.once) {
+                        Store.save(rule.copy(enabled = false))
+                        usedOnce = true
                     }
                 }
             }
         }
+        // Можливо, стежити за Wi-Fi чи місцем більше не треба.
+        if (usedOnce) Triggers.sync(context)
+    }
+
+    private fun fire(context: Context, rule: Rule, now: Long) {
+        Store.setLastFired(rule.id, now)
+        val opened = rule.autoOpen && open(context, rule)
+        if (opened) Store.addLog(rule, "відкрито ${rule.appLabel}")
+        // Правило лише для запуску обходиться без пуша, якщо запуск удався.
+        if (opened && !rule.hasPush) return
+        if (Notifier.show(context, rule)) {
+            Store.setActive(rule.id, true)
+            Store.addLog(rule, "сповіщення показано")
+        } else {
+            Store.addLog(rule, "не показано: сповіщення заборонені")
+        }
+    }
+
+    /** З фону Android дозволяє відкривати вікна лише з дозволом «поверх інших». */
+    private fun open(context: Context, rule: Rule): Boolean {
+        if (!Settings.canDrawOverlays(context)) {
+            Store.addLog(rule, "${rule.appLabel} не відкрито: немає дозволу «поверх інших застосунків»")
+            return false
+        }
+        val intent = launchIntent(context, rule)
+        val ok = intent != null && runCatching { context.startActivity(intent) }.isSuccess
+        if (!ok) Store.addLog(rule, "${rule.appLabel} не вдалося відкрити")
+        return ok
+    }
+
+    fun launchIntent(context: Context, rule: Rule): Intent? =
+        rule.appPackage.takeIf { it.isNotEmpty() }
+            ?.let { context.packageManager.getLaunchIntentForPackage(it) }
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
+/** Приводить стеження за Wi-Fi та місцями у відповідність до ввімкнених правил. */
+object Triggers {
+    fun sync(context: Context) {
+        WifiMonitor.sync(context, baseline = true)
+        Geofences.sync(context)
     }
 }

@@ -2,6 +2,7 @@ package com.myagkov.whenthen
 
 import android.app.Application
 import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.event.Geofences
 import com.myagkov.whenthen.event.Notifier
 
 class App : Application() {
@@ -9,5 +10,6 @@ class App : Application() {
         super.onCreate()
         Store.init(this)
         Notifier.createChannels(this)
+        Geofences.sync(this)
     }
 }

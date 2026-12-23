@@ -23,6 +23,18 @@ object Store {
     var quiet by mutableStateOf(QuietHours())
         private set
 
+    /** Машина, місце якої запам'ятовуємо. Порожньо – не стежимо. */
+    var carAddress by mutableStateOf("")
+        private set
+    var carName by mutableStateOf("")
+        private set
+    var parked by mutableStateOf<ParkedCar?>(null)
+        private set
+
+    /** Зони, які система вже взяла під нагляд. */
+    var fences: Set<String> = emptySet()
+        private set
+
     /** Мережі Wi-Fi, у яких телефон зараз є (див. WifiMonitor). */
     var present: Set<String> = emptySet()
         private set
@@ -42,6 +54,13 @@ object Store {
             prefs.getInt("quietTo", hours.toMinute),
         )
         present = strings("present").toSet()
+        fences = strings("fences").toSet()
+        carAddress = prefs.getString("carAddress", "").orEmpty()
+        carName = prefs.getString("carName", "").orEmpty()
+        parked = prefs.getString("parked", null)?.let {
+            val o = JSONObject(it)
+            ParkedCar(o.getDouble("lat"), o.getDouble("lon"), o.getInt("acc"), o.getLong("t"))
+        }
         seen = strings("seen")
     }
 
@@ -50,6 +69,30 @@ object Store {
         prefs.edit().putBoolean("quiet", hours.enabled)
             .putInt("quietFrom", hours.fromMinute).putInt("quietTo", hours.toMinute).commit()
     }
+
+    fun updateCar(address: String, name: String) {
+        if (address != carAddress) updateParked(null)
+        carAddress = address
+        carName = name
+        prefs.edit().putString("carAddress", address).putString("carName", name).commit()
+    }
+
+    fun updateParked(place: ParkedCar?) {
+        parked = place
+        val json = place?.let {
+            JSONObject().put("lat", it.lat).put("lon", it.lon).put("acc", it.accuracy).put("t", it.time).toString()
+        }
+        prefs.edit().putString("parked", json).commit()
+    }
+
+    fun updateFences(ids: Set<String>) {
+        fences = ids
+        prefs.edit().putString("fences", JSONArray(ids.toList()).toString()).commit()
+    }
+
+    /** Чи потрібна геолокація у фоні хоч для чогось. */
+    fun needsLocation(): Boolean =
+        carAddress.isNotEmpty() || rules.any { it.enabled && it.source != Source.BLUETOOTH }
 
     fun hasWifiRules(): Boolean = rules.any { it.enabled && it.source == Source.WIFI }
 
@@ -141,6 +184,10 @@ object Store {
                     .put("cooldown", r.cooldown).put("window", r.window)
                     .put("from", r.fromMinute).put("to", r.toMinute)
                     .put("days", JSONArray(r.days.sorted()))
+                    .put("networks", JSONArray(r.networks))
+                    .put("lat", r.lat).put("lon", r.lon).put("radius", r.radius)
+                    .put("once", r.once)
+                    .put("appPackage", r.appPackage).put("appLabel", r.appLabel).put("autoOpen", r.autoOpen)
             )
         }
         prefs.edit().putString("rules", json.toString()).commit()
@@ -148,11 +195,19 @@ object Store {
 
     private fun ruleFrom(o: JSONObject): Rule {
         val days = o.getJSONArray("days")
+        val source = Source.valueOf(o.optString("source", Source.BLUETOOTH.name))
+        // До 0.4 у правилі була лише одна мережа, в address.
+        val saved = o.optJSONArray("networks")
+        val networks = when {
+            saved != null -> (0 until saved.length()).map { saved.getString(it) }
+            source == Source.WIFI -> listOf(o.getString("address"))
+            else -> emptyList()
+        }
         return Rule(
             id = o.getInt("id"),
             name = o.getString("name"),
             enabled = o.getBoolean("enabled"),
-            source = Source.valueOf(o.optString("source", Source.BLUETOOTH.name)),
+            source = source,
             trigger = Trigger.valueOf(o.getString("trigger")),
             address = o.getString("address"),
             deviceName = o.getString("deviceName"),
@@ -165,6 +220,14 @@ object Store {
             fromMinute = o.getInt("from"),
             toMinute = o.getInt("to"),
             days = (0 until days.length()).map { days.getInt(it) }.toSet(),
+            networks = networks,
+            lat = o.optDouble("lat", 0.0),
+            lon = o.optDouble("lon", 0.0),
+            radius = o.optInt("radius", 150),
+            once = o.optBoolean("once"),
+            appPackage = o.optString("appPackage"),
+            appLabel = o.optString("appLabel"),
+            autoOpen = o.optBoolean("autoOpen"),
         )
     }
 }

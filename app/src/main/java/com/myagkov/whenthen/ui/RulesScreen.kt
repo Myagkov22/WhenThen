@@ -40,7 +40,7 @@ import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
 import com.myagkov.whenthen.event.Notifier
-import com.myagkov.whenthen.event.WifiMonitor
+import com.myagkov.whenthen.event.Triggers
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -71,11 +71,12 @@ fun RulesScreen(nav: Nav) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item { PermissionBanner(nav) }
-            if (Store.hasWifiRules()) item { WifiAccess(nav) }
+            if (Store.needsLocation()) item { LocationAccess(nav) }
+            if (Store.carAddress.isNotEmpty()) item { ParkingCard(nav) }
             item {
                 Hint(
                     if (rules.isEmpty()) {
-                        "Правил ще немає. Створіть перше: виберіть пристрій Bluetooth або мережу Wi-Fi і напишіть, про що нагадати."
+                        "Правил ще немає. Створіть перше: виберіть пристрій Bluetooth, мережу Wi-Fi або місце і напишіть, про що нагадати."
                     } else {
                         "Увімкнено ${rules.count { it.enabled }} з ${rules.size}. " +
                             "Правила працюють, навіть коли застосунок закрито."
@@ -99,15 +100,20 @@ private fun RuleCard(rule: Rule, onOpen: () -> Unit) {
     val context = LocalContext.current
     Panel(Modifier.clickable(onClickLabel = "Змінити правило", onClick = onOpen)) {
         Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            RoundIcon(if (rule.source == Source.WIFI) R.drawable.ic_wifi else R.drawable.ic_bluetooth, active = rule.enabled)
+            RoundIcon(sourceIcon(rule.source), active = rule.enabled)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(rule.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
                 Hint(
-                    rule.deviceName + " · " +
-                        if (rule.trigger == Trigger.CONNECT) "підключення" else "відключення"
+                    rule.deviceName + " · " + when (rule.trigger) {
+                        Trigger.CONNECT -> if (rule.source == Source.PLACE) "вхід" else "підключення"
+                        Trigger.DISCONNECT -> if (rule.source == Source.PLACE) "вихід" else "відключення"
+                    } + if (rule.once) " · разове" else ""
                 )
                 Text(
-                    "Пуш: «${rule.text.ifBlank { rule.title }}»",
+                    listOfNotNull(
+                        if (rule.hasPush) "Пуш: «${rule.text.ifBlank { rule.title }}»" else null,
+                        if (rule.appPackage.isNotEmpty()) "Відкрити: ${rule.appLabel}" else null,
+                    ).joinToString("\n"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (rule.enabled) {
                         MaterialTheme.colorScheme.primary
@@ -120,7 +126,8 @@ private fun RuleCard(rule: Rule, onOpen: () -> Unit) {
                 checked = rule.enabled,
                 onCheckedChange = { on ->
                     Store.save(rule.copy(enabled = on))
-                    WifiMonitor.sync(context, baseline = true)
+                    if (on) Store.setLastFired(rule.id, 0)
+                    Triggers.sync(context)
                     if (!on) {
                         Notifier.cancel(context, rule.id)
                         Store.setActive(rule.id, false)
@@ -128,6 +135,33 @@ private fun RuleCard(rule: Rule, onOpen: () -> Unit) {
                 },
                 modifier = Modifier.semantics { contentDescription = "Правило «${rule.name}»" },
             )
+        }
+    }
+}
+
+fun sourceIcon(source: Source): Int = when (source) {
+    Source.BLUETOOTH -> R.drawable.ic_bluetooth
+    Source.WIFI -> R.drawable.ic_wifi
+    Source.PLACE -> R.drawable.ic_place
+}
+
+@Composable
+private fun ParkingCard(nav: Nav) {
+    val parked = Store.parked
+    Panel(if (parked != null) Modifier.clickable { nav.screen = Screen.PARKING } else Modifier) {
+        Row(
+            Modifier.padding(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            RoundIcon(R.drawable.ic_car, active = parked != null)
+            Column(Modifier.weight(1f)) {
+                Text("Де машина", style = MaterialTheme.typography.titleMedium)
+                Hint(
+                    if (parked != null) "Припарковано ${parkedAt(parked.time)} · показати на карті"
+                    else "Місце збережеться, коли ${Store.carName} від’єднається"
+                )
+            }
         }
     }
 }

@@ -13,14 +13,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,21 +46,42 @@ fun NetworkScreen(nav: Nav) {
     val nearby = remember(nav.resumed) { WifiMonitor.nearby(context) }.filter { it != now && it !in seen }.take(15)
     var typed by remember { mutableStateOf("") }
 
-    fun pick(ssid: String) {
-        nav.draft = nav.draft.copy(address = ssid, deviceName = ssid)
-        nav.screen = Screen.EDIT
+    var picked by remember { mutableStateOf(nav.draft.networks) }
+
+    fun toggle(ssid: String) {
+        picked = if (ssid in picked) picked - ssid else picked + ssid
     }
 
-    Page(title = "Мережа Wi-Fi", onBack = { nav.back() }) { padding ->
+    // Вписані вручну та мережі, яких зараз не видно.
+    val other = picked.filter { it != now && it !in seen && it !in nearby }
+
+    Page(
+        title = "Мережі Wi-Fi",
+        onBack = { nav.back() },
+        bottom = {
+            Button(
+                onClick = {
+                    nav.draft = nav.draft.copy(
+                        networks = picked, address = picked.first(), deviceName = picked.joinToString(", "),
+                    )
+                    nav.screen = Screen.EDIT
+                },
+                enabled = picked.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+            ) { Text(if (picked.size > 1) "Готово: ${picked.size}" else "Готово") }
+        },
+    ) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).imePadding(),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            item { WifiAccess(nav) }
-            if (now != null) networks("Підключено зараз", listOf(now), nav.draft.address, ::pick)
-            networks("Застосунок уже бачив", seen, nav.draft.address, ::pick)
-            networks("Поруч", nearby, nav.draft.address, ::pick)
+            item { LocationAccess(nav) }
+            item { Hint("Можна вибрати кілька: перехід між ними не вважатиметься виходом.") }
+            networks("Вибрано", other, picked, ::toggle)
+            if (now != null) networks("Підключено зараз", listOf(now), picked, ::toggle)
+            networks("Застосунок уже бачив", seen, picked, ::toggle)
+            networks("Поруч", nearby, picked, ::toggle)
             item {
                 SectionTitle("Або введіть назву вручну")
                 OutlinedTextField(
@@ -70,13 +92,16 @@ fun NetworkScreen(nav: Nav) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Button(onClick = { pick(typed.trim()) }, enabled = typed.isNotBlank()) { Text("Вибрати") }
+                Button(onClick = {
+                    if (typed.trim() !in picked) toggle(typed.trim())
+                    typed = ""
+                }, enabled = typed.isNotBlank()) { Text("Додати") }
             }
         }
     }
 }
 
-private fun LazyListScope.networks(title: String, list: List<String>, selected: String, onPick: (String) -> Unit) {
+private fun LazyListScope.networks(title: String, list: List<String>, selected: List<String>, onPick: (String) -> Unit) {
     if (list.isEmpty()) return
     item { SectionTitle(title) }
     items(list, key = { "$title/$it" }) { ssid ->
@@ -86,17 +111,17 @@ private fun LazyListScope.networks(title: String, list: List<String>, selected: 
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                RoundIcon(R.drawable.ic_wifi, active = ssid == selected)
+                RoundIcon(R.drawable.ic_wifi, active = ssid in selected)
                 Text(ssid, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                RadioButton(selected = ssid == selected, onClick = null)
+                Checkbox(checked = ssid in selected, onCheckedChange = null)
             }
         }
     }
 }
 
-/** Крок за кроком доводить до стану, коли Android віддає назву мережі у фоні. */
+/** Крок за кроком доводить до геолокації у фоні: вона потрібна для Wi-Fi, місць і паркування. */
 @Composable
-fun WifiAccess(nav: Nav) {
+fun LocationAccess(nav: Nav) {
     val context = LocalContext.current
     val step = remember(nav.resumed) { Permissions.wifiStep(context) }
     val launcher = rememberLauncherForActivityResult(
@@ -115,11 +140,11 @@ fun WifiAccess(nav: Nav) {
     val (title, hint) = when (step) {
         WifiStep.READY -> return
         WifiStep.LOCATION -> "Потрібна точна геолокація" to
-            "Android ховає назву мережі Wi-Fi від застосунків без цього дозволу. Самі координати WhenThen не читає."
+            "Без неї Android ховає назву мережі Wi-Fi і не дає стежити за місцями. Координати лишаються на телефоні."
         WifiStep.BACKGROUND -> "Дозвольте геолокацію завжди" to
-            "Виберіть «Дозволити завжди», інакше правила Wi-Fi не працюватимуть, коли застосунок закрито."
+            "Виберіть «Дозволити завжди», інакше Wi-Fi, місця й паркування не працюватимуть, коли застосунок закрито."
         WifiStep.TURN_ON -> "Геолокацію вимкнено" to
-            "Поки вона вимкнена в телефоні, Android не показує назву мережі, і правила Wi-Fi мовчать."
+            "Поки вона вимкнена в телефоні, правила Wi-Fi і місць мовчать."
     }
     Panel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

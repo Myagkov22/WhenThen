@@ -72,6 +72,25 @@ fun SettingsScreen(nav: Nav) {
                     }
                 }
             }
+            SectionTitle("Де припаркувався")
+            Panel {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val chosen = Store.carAddress.isNotEmpty()
+                    Text(
+                        if (chosen) "Машина: ${Store.carName}" else "Машину не вибрано",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Hint("Коли Bluetooth машини від’єднається, застосунок запам’ятає місце. Воно зберігається лише на телефоні.")
+                    Row {
+                        TextButton(onClick = { nav.screen = Screen.CAR }) {
+                            Text(if (chosen) "Змінити" else "Вибрати машину")
+                        }
+                        if (chosen) {
+                            TextButton(onClick = { Store.updateCar("", "") }) { Text("Вимкнути") }
+                        }
+                    }
+                }
+            }
             SectionTitle("Дозволи")
             Panel {
                 Status("Пристрої поблизу", "Список Bluetooth і події підключення", bluetooth) {
@@ -87,10 +106,10 @@ fun SettingsScreen(nav: Nav) {
                     neverPaused,
                 ) { Permissions.openAppSettings(context) }
             }
-            SectionTitle("Для правил Wi-Fi")
-            WifiAccess(nav)
+            SectionTitle("Для Wi-Fi, місць і паркування")
+            LocationAccess(nav)
             Panel {
-                Status("Геолокація: завжди", "Без неї Android ховає назву мережі", wifiReady) {
+                Status("Геолокація: завжди", "Потрібна для Wi-Fi, місць на карті й паркування", wifiReady) {
                     Permissions.openAppSettings(context)
                 }
                 Status(

@@ -110,6 +110,14 @@ object Notifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(open)
             .setAutoCancel(!rule.repeatUntilDone || test)
+            .apply {
+                Engine.launchIntent(context, rule)?.let {
+                    val launch = PendingIntent.getActivity(
+                        context, id, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    addAction(0, "Відкрити ${rule.appLabel}", launch)
+                }
+            }
             .addAction(0, "Готово", action(context, ActionReceiver.DONE, id))
         if (!test) {
             builder

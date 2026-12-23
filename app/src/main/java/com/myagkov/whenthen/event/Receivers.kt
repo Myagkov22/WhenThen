@@ -5,7 +5,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.IntentCompat
-import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 
 /** Android сам будить застосунок на ці події, фонова служба не потрібна. */
@@ -19,7 +18,12 @@ class BluetoothReceiver : BroadcastReceiver() {
         val device = IntentCompat.getParcelableExtra(
             intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java
         ) ?: return
-        Engine.onEvent(context, Source.BLUETOOTH, device.address, connected)
+        Engine.onBluetooth(context, device.address, connected)
+        if (!connected && Parking.isCar(device.address)) {
+            // Визначення місця триває кілька секунд, просимо Android зачекати.
+            val pending = goAsync()
+            Parking.capture(context) { pending.finish() }
+        }
     }
 }
 
@@ -42,11 +46,11 @@ class ActionReceiver : BroadcastReceiver() {
                 Notifier.snooze(context, id)
                 Store.addLog(rule, "відкладено на 5 хвилин")
             }
-            REMIND -> if (rule.enabled && Store.isActive(id)) {
+            REMIND -> if (Store.isActive(id)) {
                 Notifier.show(context, rule)
                 Store.addLog(rule, "нагадано ще раз")
             }
-            SWIPED -> if (rule.enabled && rule.repeatUntilDone && Store.isActive(id)) {
+            SWIPED -> if (rule.repeatUntilDone && Store.isActive(id)) {
                 Notifier.show(context, rule, quiet = true)
             } else {
                 Store.setActive(id, false)
