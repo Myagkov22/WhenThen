@@ -28,6 +28,7 @@ import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Point
 import org.maplibre.geojson.Polygon
@@ -77,7 +78,7 @@ fun MapCanvas(
             }
             ready.setStyle(Style.Builder().fromUri(STYLE)) { loaded ->
                 val blue = Color.rgb(0, 101, 142)
-                loaded.addSource(GeoJsonSource("zone"))
+                loaded.addSource(GeoJsonSource("zone", GeoJsonOptions().withTolerance(0f)))
                 loaded.addSource(GeoJsonSource("point"))
                 loaded.addLayer(
                     FillLayer("zone-fill", "zone")
