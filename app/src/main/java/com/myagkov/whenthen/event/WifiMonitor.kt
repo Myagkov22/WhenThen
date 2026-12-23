@@ -136,7 +136,6 @@ class WifiService : Service() {
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var started = false
     private var askedAt = 0L
-    private var baselineUntil = 0L
     private val existing = mutableSetOf<Network>()
     private val handler = Handler(Looper.getMainLooper())
 
@@ -166,9 +165,7 @@ class WifiService : Service() {
     /** Якщо назв ще не знаємо (наприклад, щойно дали дозвіл), підписуємося заново. */
     fun refresh(baseline: Boolean) {
         if (WifiMonitor.current.isNotEmpty()) return
-        // Мережі, які система назве одразу, вже були до нас. Їхні імена можуть прийти пізніше.
-        if (baseline) baselineUntil = SystemClock.elapsedRealtime() + 3_000
-        subscribe()
+        subscribe(baseline)
     }
 
     override fun onDestroy() {
@@ -178,15 +175,20 @@ class WifiService : Service() {
         super.onDestroy()
     }
 
-    private fun subscribe() {
+    @Suppress("DEPRECATION")
+    private fun subscribe(baseline: Boolean) {
         unsubscribe()
+        val manager = getSystemService(ConnectivityManager::class.java)
+        if (baseline) {
+            // Мережі, які вже підключено, – не «прихід», навіть якщо їхні назви дізнаємося пізніше.
+            existing += manager.allNetworks.filter {
+                manager.getNetworkCapabilities(it)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+            }
+        }
         // Без FLAG_INCLUDE_LOCATION_INFO: з ним система видає назву мережі при кожній зміні
         // сигналу й щоразу записує це як доступ до геоданих. Назву питаємо самі, один раз.
         val next = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(network: Network) {
-                if (SystemClock.elapsedRealtime() < baselineUntil) existing += network
-                askName(network, attempt = 0)
-            }
+            override fun onAvailable(network: Network) = askName(network, attempt = 0)
 
             override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
                 // Назву не дізналися (наприклад, геолокацію було вимкнено): пробуємо зрідка.
@@ -199,8 +201,7 @@ class WifiService : Service() {
             override fun onLost(network: Network) = lost(network)
         }
         val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
-        getSystemService(ConnectivityManager::class.java)
-            .registerNetworkCallback(request, next, handler)
+        manager.registerNetworkCallback(request, next, handler)
         callback = next
     }
 
