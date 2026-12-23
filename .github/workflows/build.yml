@@ -25,18 +25,21 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew testReleaseUnitTest assembleRelease --stacktrace
-          cp app/build/outputs/apk/release/app-release.apk WhenThen.apk
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "WhenThen-$VERSION.apk"
 
       - uses: actions/upload-artifact@v4
         with:
           name: WhenThen-apk
-          path: WhenThen.apk
+          path: WhenThen-${{ env.VERSION }}.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: WhenThen – збірка ${{ github.run_number }}
-          body: Завантажте WhenThen.apk і встановіть на телефон.
-          files: WhenThen.apk
+          name: WhenThen ${{ env.VERSION }} – збірка ${{ github.run_number }}
+          body: Завантажте WhenThen-${{ env.VERSION }}.apk і встановіть на телефон.
+          files: WhenThen-${{ env.VERSION }}.apk
           make_latest: true
