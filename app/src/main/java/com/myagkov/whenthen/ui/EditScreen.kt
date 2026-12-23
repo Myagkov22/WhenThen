@@ -80,9 +80,9 @@ fun EditScreen(nav: Nav) {
     val nameFocus = remember { FocusRequester() }
     LaunchedEffect(nav.focusName) {
         if (nav.focusName > 0) {
-            nav.focusName = 0
             withFrameNanos { }
             nameFocus.requestFocus()
+            nav.focusName = 0 // останнім: зміна ключа перериває цей блок
         }
     }
     var askDelete by remember { mutableStateOf(false) }
