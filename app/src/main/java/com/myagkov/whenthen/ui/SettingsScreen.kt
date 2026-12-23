@@ -35,6 +35,7 @@ fun SettingsScreen(nav: Nav) {
     val notifications = remember(nav.resumed) { Notifier.allowed(context) }
     val neverPaused = remember(nav.resumed) { neverPaused(context) }
     val wifiReady = remember(nav.resumed) { Permissions.wifiStep(context) == WifiStep.READY }
+    val hidden = remember(nav.resumed) { Notifier.monitorHidden(context) }
     val battery = remember(nav.resumed) { Permissions.batteryUnrestricted(context) }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
 
@@ -68,6 +69,11 @@ fun SettingsScreen(nav: Nav) {
                 Status("Геолокація: завжди", "Без неї Android ховає назву мережі", wifiReady) {
                     Permissions.openAppSettings(context)
                 }
+                Status(
+                    "Сховати «Стежу за Wi-Fi»",
+                    "Вимкніть там показ сповіщень. Правила Wi-Fi працюватимуть далі",
+                    hidden,
+                ) { context.startActivity(Notifier.monitorSettings(context)) }
                 Status("Батарея: без обмежень", "Щоб Android не зупиняв стеження за Wi-Fi", battery) {
                     if (battery) Permissions.openAppSettings(context) else Permissions.requestBattery(context)
                 }

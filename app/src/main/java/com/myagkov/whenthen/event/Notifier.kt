@@ -9,6 +9,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.myagkov.whenthen.MainActivity
@@ -43,18 +44,32 @@ object Notifier {
         )
     }
 
+    /**
+     * Сторінка Android, де вимикають лише сповіщення «Стежу за Wi-Fi». Зробити це з коду
+     * не можна, а служба без видимого сповіщення працює далі.
+     */
+    fun monitorSettings(context: Context): Intent =
+        Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(Settings.EXTRA_CHANNEL_ID, MONITOR)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+    fun monitorHidden(context: Context): Boolean =
+        context.getSystemService(NotificationManager::class.java)
+            .getNotificationChannel(MONITOR)?.importance == NotificationManager.IMPORTANCE_NONE
+
     /** Тихий значок служби, що стежить за Wi-Fi. */
     fun monitor(context: Context): Notification =
         NotificationCompat.Builder(context, MONITOR)
             .setSmallIcon(R.drawable.ic_wifi)
             .setContentTitle("Стежу за Wi-Fi")
-            .setContentText("Потрібно для ваших правил Wi-Fi")
+            .setContentText("Торкніться, щоб сховати це сповіщення")
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
             .setShowWhen(false)
             .setContentIntent(
                 PendingIntent.getActivity(
-                    context, MONITOR_ID, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+                    context, MONITOR_ID, monitorSettings(context), PendingIntent.FLAG_IMMUTABLE
                 )
             )
             .build()

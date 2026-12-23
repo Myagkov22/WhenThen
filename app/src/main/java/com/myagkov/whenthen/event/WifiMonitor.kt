@@ -40,16 +40,24 @@ object WifiMonitor {
     /** Мережі, підключені просто зараз. */
     val current = mutableMapOf<Network, String>()
 
+    /** Запущена служба, якщо вона є. */
+    var service: WifiService? = null
+
     /** До цього моменту знайдені мережі лише запам'ятовуємо, без сповіщень. */
     var baselineUntil = 0L
 
     /** Вмикає службу, якщо є ввімкнені правила Wi-Fi, інакше вимикає. */
     fun sync(context: Context, baseline: Boolean) {
         val intent = Intent(context, WifiService::class.java).putExtra(EXTRA_BASELINE, baseline)
-        if (Store.hasWifiRules()) {
+        val running = service
+        if (Store.hasWifiRules() && running != null) {
+            // Не запускаємо повторно: інакше змахнуте сповіщення служби поверталося б.
+            running.refresh(baseline)
+        } else if (Store.hasWifiRules()) {
             runCatching { ContextCompat.startForegroundService(context, intent) }
                 .onFailure { Log.w("WhenThen", "Wi-Fi service was not started", it) }
         } else {
+            service = null
             context.stopService(intent)
             Store.updatePresent(emptySet())
         }
@@ -145,17 +153,20 @@ class WifiService : Service() {
             // підключення скасує цю перевірку.
             Store.present.forEach { WifiMonitor.scheduleLost(this, it) }
         }
-        // Якщо назв ще не знаємо (наприклад, щойно дали дозвіл), підписуємося заново.
-        if (WifiMonitor.current.isEmpty()) {
-            if (intent?.getBooleanExtra(WifiMonitor.EXTRA_BASELINE, false) == true) {
-                WifiMonitor.baselineUntil = SystemClock.elapsedRealtime() + 5_000
-            }
-            subscribe()
-        }
+        WifiMonitor.service = this
+        refresh(intent?.getBooleanExtra(WifiMonitor.EXTRA_BASELINE, false) == true)
         return START_STICKY
     }
 
+    /** Якщо назв ще не знаємо (наприклад, щойно дали дозвіл), підписуємося заново. */
+    fun refresh(baseline: Boolean) {
+        if (WifiMonitor.current.isNotEmpty()) return
+        if (baseline) WifiMonitor.baselineUntil = SystemClock.elapsedRealtime() + 5_000
+        subscribe()
+    }
+
     override fun onDestroy() {
+        if (WifiMonitor.service === this) WifiMonitor.service = null
         unsubscribe()
         WifiMonitor.current.clear()
         super.onDestroy()
