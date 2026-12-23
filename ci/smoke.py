@@ -30,7 +30,7 @@ geo(50.4501,30.5234)
 sh(f'am start -n {P}/.MainActivity'); time.sleep(6); sh(f'am force-stop {P}')
 # стан, як після 0.3: старі правила без нових полів
 base=dict(enabled=True,trigger='CONNECT',title='T',text='Hello',sound=True,repeat=False,cooldown=True,window=False,to=660,days=[1,2,3,4,5]); base['from']=360
-rules=[dict(base,id=1,name='Old BT',address='00:11:22:33:44:55',deviceName='Mazda'),dict(base,id=2,name='Old WiFi',source='WIFI',address='Home',deviceName='Home')]
+rules=[dict(base,id=1,name='Old BT',address='00:11:22:33:44:55',deviceName='Mazda'),dict(base,id=2,name='Old WiFi',source='WIFI',address='AndroidWifi',deviceName='AndroidWifi',networks=['AndroidWifi'])]
 esc=lambda s:s.replace('&','&amp;').replace('"','&quot;')
 x=f'''<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 <map><string name="rules">{esc(json.dumps(rules))}</string><int name="nextId" value="3" />
@@ -39,32 +39,36 @@ x=f'''<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
 open('p.xml','w').write(x); f=f'/data/data/{P}/shared_prefs/whenthen.xml'
 adb('push','p.xml','/data/local/tmp/p.xml'); own=sh(f'stat -c %u:%g /data/data/{P}').strip()
 print(sh(f'mkdir -p /data/data/{P}/shared_prefs; cp /data/local/tmp/p.xml {f}; chown -R {own} /data/data/{P}/shared_prefs; chmod 660 {f}; restorecon -R /data/data/{P}'))
+sh('cmd wifi set-wifi-enabled enabled')
 adb('logcat','-c')
 sh(f'am start -n {P}/.MainActivity'); time.sleep(6); shot('home')
-tap('Де машина',scroll=False); time.sleep(15); shot('parking'); sh('input keyevent 4'); time.sleep(2)
-tap('Old WiFi',scroll=False); shot('old-wifi'); tap('Home',scroll=False); time.sleep(2); shot('networks')
-sh(f'am force-stop {P}'); sh(f'am start -n {P}/.MainActivity'); time.sleep(6)
-tap('Нове правило',scroll=False); shot('new'); tap('Місце на карті',scroll=False); tap('Вибрати на карті',scroll=False); time.sleep(18); shot('map')
-tap('Я тут',scroll=False); time.sleep(9); shot('here')
-sh('input tap 400 700'); time.sleep(2); shot('tapped'); tap('Я тут',scroll=False); time.sleep(9)
-tap('Готово',scroll=False); shot('edit')
-tap('Заголовок'); sh('input text ZoneTest'); sh('input keyevent 4'); time.sleep(1)
-tap('Вибрати, наприклад навігатор'); time.sleep(5); shot('apps'); tap('Settings'); tap('Відкривати самому'); shot('auto')
-tap('Лише один раз'); shot('once'); tap('Зберегти',scroll=False); time.sleep(4); shot('saved')
-tap('Налаштування',scroll=False); shot('settings'); sh('input keyevent 4')
-G='com.google.android.apps.maps'
-for q in ['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS']: sh(f'pm grant {G} android.permission.{q}')
-sh('input keyevent 3'); sh(f'monkey -p {G} -c android.intent.category.LAUNCHER 1'); time.sleep(25); shot('maps')
-for w in ['SKIP','Skip','Got it','Re-center map to your location']:
-    for t,d,x1,y1,x2,y2 in nodes():
-        if w in (t,d): sh(f'input tap {(int(x1)+int(x2))//2} {(int(y1)+int(y2))//2}'); time.sleep(5); break
-shot('maps2'); print('FENCES',re.findall('name="fences">([^<]*)',sh(f'cat {f}')))
-for i in range(36): geo(50.50+i*1e-5,30.60); time.sleep(5)
-for i in range(48):
-    geo(50.4501+i%2*1e-5,30.5234); time.sleep(5)
-    if 'ZoneTest' in sh('dumpsys notification --noredact'): print('FIRED after',i*5); break
-shot('fired'); print('GEOF',sh('dumpsys activity service com.google.android.gms/com.google.android.location.internal.GoogleLocationManagerService | grep -iE "geofence|whenthen" | head -30')); print('TOP',re.findall('topResumedActivity.*',sh('dumpsys activity activities')))
-print('LOG',re.findall('name="log">([^<]*)',sh(f'cat {f}')))
-print('RULES',re.findall('name="rules">([^<]*)',sh(f'cat {f}')))
-c=sh('logcat -d -b crash'); print('CRASH',c[-4000:])
-print('LOGCAT',sh(f"logcat -d | grep -iE 'mbgl|maplibre|whenthen|AndroidRuntime' | grep -E ' [EF] ' | tail -30"))
+tap('Mazda',scroll=False); time.sleep(10); shot('parking'); sh('input keyevent 4'); time.sleep(2)
+def long(text):
+    for t,d,a,b,c,e in nodes():
+        if t==text: x=(int(a)+int(c))//2; y=(int(b)+int(e))//2; sh(f'input swipe {x} {y} {x} {y} 900'); time.sleep(2); return
+    print('NOT FOUND long',text)
+long('Old BT'); shot('menu'); tap('Клонувати',scroll=False); time.sleep(2); shot('clone'); sh('input keyevent 4'); time.sleep(1)
+tap('Mazda',scroll=False); time.sleep(2); shot('devices'); tap('Готово',scroll=False); tap('Зберегти',scroll=False); time.sleep(2); shot('cloned')
+tap('Нове правило',scroll=False); tap('Wi-Fi',scroll=False); shot('tiles-wifi'); tap('Місце на карті',scroll=False); tap('Коли піду',scroll=False); shot('tiles-place')
+tap('Вибрати на карті',scroll=False); time.sleep(15); tap('Я тут',scroll=False); time.sleep(9); shot('r150')
+b=[(int(a),int(y),int(c),int(e)) for a,y,c,e in re.findall(r'class="android.widget.SeekBar"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',sh('cat /sdcard/u.xml'))]
+print('SLIDER',b)
+sh('input swipe 200 1600 200 1600 50')
+sh('uiautomator dump /sdcard/u.xml'); x=sh('cat /sdcard/u.xml'); m=re.search(r'Радіус[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+if m:
+    y=int(m[4])+75
+    sh(f'input tap 1030 {y}'); time.sleep(6); shot('r5km'); sh(f'input tap 500 {y}'); time.sleep(6); shot('rmid')
+tap('Готово',scroll=False); shot('edit-place'); sh('input keyevent 4'); tap('Вийти',scroll=False)
+tap('Налаштування',scroll=False); shot('settings'); tap('Змінити'); shot('cars')
+sh('input keyevent 3')
+def ops(): return re.sub(r'\s+',' ',sh(f'appops get {P} FINE_LOCATION'))
+print('OPS0',ops())
+for i in range(12):
+    time.sleep(15); sh('cmd wifi start-scan')
+print('OPS1',ops())
+sh('svc wifi disable'); time.sleep(150); sh('svc wifi enable'); time.sleep(30)
+print('OPS2',ops())
+shot('end')
+x=sh(f'cat {f}').replace('&quot;','"')
+print('LOG',re.findall('name="log">([^<]*)',x)); print('RULES',re.findall('name="rules">([^<]*)',x)); print('CARS',re.findall('name="cars">([^<]*)',x))
+print('CRASH',sh('logcat -d -b crash')[-4000:])
