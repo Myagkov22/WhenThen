@@ -4,7 +4,14 @@ import java.time.LocalDateTime
 
 enum class Source { BLUETOOTH, WIFI, PLACE }
 
-enum class Trigger { CONNECT, DISCONNECT }
+enum class Trigger {
+    CONNECT, DISCONNECT;
+
+    fun opposite(): Trigger = if (this == CONNECT) DISCONNECT else CONNECT
+}
+
+/** Пристрій Bluetooth: тримаємося за адресу, назва лише для показу. */
+data class BtDevice(val address: String, val name: String)
 
 data class Rule(
     /** 0 – правило ще не збережене. */
@@ -26,6 +33,8 @@ data class Rule(
     val toMinute: Int = 11 * 60,
     /** 1 – понеділок, 7 – неділя. */
     val days: Set<Int> = setOf(1, 2, 3, 4, 5),
+    /** Bluetooth: спрацьовує будь-який із них. */
+    val devices: List<BtDevice> = emptyList(),
     /** Wi-Fi: мережі одного місця, наприклад Home і Home_5G. */
     val networks: List<String> = emptyList(),
     /** Місце: центр і радіус зони в метрах. */
@@ -39,8 +48,15 @@ data class Rule(
     val appLabel: String = "",
     val autoOpen: Boolean = false,
 ) {
+    /** Копія для протилежної події: «підключився» → «відключився». */
+    fun opposite(): Rule =
+        copy(id = 0, name = "$name (копія)", trigger = trigger.opposite(), enabled = true)
+
     val hasPush: Boolean get() = title.isNotBlank() || text.isNotBlank()
 }
+
+/** Машина, місце якої запам'ятовуємо. */
+data class Car(val address: String, val name: String, val parked: ParkedCar? = null)
 
 /** Де залишили машину. */
 data class ParkedCar(val lat: Double, val lon: Double, val accuracy: Int, val time: Long)
@@ -92,6 +108,18 @@ object RuleLogic {
      */
     fun groupChanged(networks: List<String>, ssid: String, present: Set<String>): Boolean =
         ssid in networks && networks.none { it != ssid && it in present }
+
+    /** Поділки радіуса: дрібні спочатку, крупні далі, щоб і 150 м, і 5 км легко виставити. */
+    val RADII: List<Int> = (50..300 step 25) + (350..1000 step 50) + (1250..5000 step 250)
+
+    fun radiusIndex(radius: Int): Int =
+        RADII.indices.minBy { kotlin.math.abs(RADII[it] - radius) }
+
+    fun radiusText(radius: Int): String = when {
+        radius < 1000 -> "$radius м"
+        radius % 1000 == 0 -> "${radius / 1000} км"
+        else -> "${radius / 1000},${"%03d".format(radius % 1000).trimEnd('0')} км"
+    }
 
     fun isQuiet(quiet: QuietHours, minute: Int): Boolean {
         val from = quiet.fromMinute

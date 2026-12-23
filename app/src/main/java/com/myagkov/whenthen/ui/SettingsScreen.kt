@@ -75,18 +75,18 @@ fun SettingsScreen(nav: Nav) {
             SectionTitle("Де припаркувався")
             Panel {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val chosen = Store.carAddress.isNotEmpty()
+                    val chosen = Store.cars.isNotEmpty()
                     Text(
-                        if (chosen) "Машина: ${Store.carName}" else "Машину не вибрано",
+                        if (chosen) Store.cars.joinToString(", ") { it.name } else "Машину не вибрано",
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     Hint("Коли Bluetooth машини від’єднається, застосунок запам’ятає місце. Воно зберігається лише на телефоні.")
                     Row {
                         TextButton(onClick = { nav.screen = Screen.CAR }) {
-                            Text(if (chosen) "Змінити" else "Вибрати машину")
+                            Text(if (chosen) "Змінити" else "Вибрати машини")
                         }
                         if (chosen) {
-                            TextButton(onClick = { Store.updateCar("", "") }) { Text("Вимкнути") }
+                            TextButton(onClick = { Store.updateCars(emptyList()) }) { Text("Вимкнути") }
                         }
                     }
                 }

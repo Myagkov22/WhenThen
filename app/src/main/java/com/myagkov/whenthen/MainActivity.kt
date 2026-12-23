@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.myagkov.whenthen.data.BtDevice
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Notifier
@@ -37,6 +38,18 @@ class Nav : ViewModel() {
 
     /** Росте при кожному поверненні в застосунок, щоб екрани перечитали дозволи. */
     var resumed by mutableIntStateOf(0)
+
+    /** Яку машину показуємо на карті. */
+    var car by mutableStateOf("")
+
+    /** Росте, коли курсор треба поставити в назву. */
+    var focusName by mutableIntStateOf(0)
+
+    fun clone(rule: Rule) {
+        edit(Rule())
+        draft = rule.opposite()
+        focusName++
+    }
 
     fun edit(rule: Rule) {
         original = rule
@@ -68,12 +81,21 @@ class MainActivity : ComponentActivity() {
                 when (nav.screen) {
                     Screen.RULES -> RulesScreen(nav)
                     Screen.EDIT -> EditScreen(nav)
-                    Screen.DEVICE -> DeviceScreen(nav, nav.draft.address) {
-                        nav.draft = nav.draft.copy(address = it.address, deviceName = it.name)
+                    Screen.DEVICE -> DeviceScreen(nav, nav.draft.devices, "Спрацює будь-який із вибраних.", false) { picked ->
+                        nav.draft = nav.draft.copy(
+                            devices = picked,
+                            address = picked.first().address,
+                            deviceName = picked.joinToString(", ") { it.name },
+                        )
                         nav.screen = Screen.EDIT
                     }
-                    Screen.CAR -> DeviceScreen(nav, Store.carAddress) {
-                        Store.updateCar(it.address, it.name)
+                    Screen.CAR -> DeviceScreen(
+                        nav,
+                        Store.cars.map { BtDevice(it.address, it.name) },
+                        "Позначте свої машини. Для кожної запам’ятається своє місце.",
+                        true,
+                    ) { picked ->
+                        Store.updateCars(picked)
                         nav.screen = Screen.SETTINGS
                     }
                     Screen.PLACE -> PlaceScreen(nav)

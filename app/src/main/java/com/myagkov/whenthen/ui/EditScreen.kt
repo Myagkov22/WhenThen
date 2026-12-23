@@ -42,7 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Nav
 import com.myagkov.whenthen.R
@@ -74,6 +77,14 @@ fun EditScreen(nav: Nav) {
             scroll.animateScrollTo(scroll.maxValue)
         }
     }
+    val nameFocus = remember { FocusRequester() }
+    LaunchedEffect(nav.focusName) {
+        if (nav.focusName > 0) {
+            nav.focusName = 0
+            withFrameNanos { }
+            nameFocus.requestFocus()
+        }
+    }
     var askDelete by remember { mutableStateOf(false) }
 
     fun change(next: Rule) {
@@ -87,6 +98,9 @@ fun EditScreen(nav: Nav) {
         onBack = { nav.back() },
         actions = {
             if (!isNew) {
+                IconButton(onClick = { nav.clone(rule) }) {
+                    Icon(painterResource(R.drawable.ic_copy), contentDescription = "Клонувати правило")
+                }
                 IconButton(onClick = { askDelete = true }) {
                     Icon(Icons.Filled.Delete, contentDescription = "Видалити правило")
                 }
@@ -120,7 +134,7 @@ fun EditScreen(nav: Nav) {
                                     Store.setActive(rule.id, false)
                                 }
                                 val saved = Store.save(named(rule).copy(enabled = true))
-                                Store.setLastFired(saved.id, 0)
+                                Store.resetFired(saved.id)
                                 Triggers.sync(context)
                                 nav.screen = Screen.RULES
                             }
@@ -146,41 +160,30 @@ fun EditScreen(nav: Nav) {
                 label = { Text("Назва") },
                 placeholder = { Text("Сів у машину") },
                 singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
             )
 
             SectionTitle("Коли")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
-                    Triple(Source.BLUETOOTH, "Bluetooth", R.drawable.ic_bluetooth),
-                    Triple(Source.WIFI, "Wi-Fi", R.drawable.ic_wifi),
-                ).forEach { (source, label, icon) ->
-                    Tile(label, icon, selected = rule.source == source, modifier = Modifier.weight(1f)) {
+                    Source.BLUETOOTH to "Bluetooth",
+                    Source.WIFI to "Wi-Fi",
+                    Source.PLACE to "Місце на карті",
+                ).forEach { (source, label) ->
+                    Tile(label, sourceIcon(source), rule.source == source, Modifier.weight(1f)) {
                         if (rule.source != source) {
-                            change(rule.copy(source = source, address = "", deviceName = "", networks = emptyList()))
+                            change(
+                                rule.copy(
+                                    source = source, address = "", deviceName = "",
+                                    networks = emptyList(), devices = emptyList(),
+                                )
+                            )
                         }
                     }
                 }
             }
-            Tile("Місце на карті", R.drawable.ic_place, place, Modifier.fillMaxWidth()) {
-                if (!place) {
-                    change(
-                        rule.copy(source = Source.PLACE, address = "", deviceName = "", networks = emptyList())
-                    )
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(
-                    selected = rule.trigger == Trigger.CONNECT,
-                    onClick = { change(rule.copy(trigger = Trigger.CONNECT)) },
-                    label = { Text(if (place) "Вхід у зону" else "Підключення") },
-                )
-                FilterChip(
-                    selected = rule.trigger == Trigger.DISCONNECT,
-                    onClick = { change(rule.copy(trigger = Trigger.DISCONNECT)) },
-                    label = { Text(if (place) "Вихід із зони" else "Відключення") },
-                )
-            }
+            EventSwitch(rule.source, rule.trigger) { change(rule.copy(trigger = it)) }
+            Hint(eventText(rule.source, rule.trigger))
             Panel(Modifier.clickable { 
                 nav.screen = when (rule.source) {
                     Source.BLUETOOTH -> Screen.DEVICE
@@ -201,10 +204,11 @@ fun EditScreen(nav: Nav) {
                         )
                         Hint(
                             when {
-                                place && rule.address.isNotEmpty() -> "Радіус ${rule.radius} м"
+                                place && rule.address.isNotEmpty() -> "Радіус ${RuleLogic.radiusText(rule.radius)}"
                                 place -> "Торкніться, щоб відкрити карту"
                                 wifi -> "Одна або кілька мереж Wi-Fi"
-                                rule.address.isEmpty() -> "Зі списку пристроїв телефона"
+                                rule.address.isEmpty() -> "Один або кілька зі списку телефона"
+                                rule.devices.size > 1 -> "Спрацює будь-який із них"
                                 else -> rule.address
                             }
                         )

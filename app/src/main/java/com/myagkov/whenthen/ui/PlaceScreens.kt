@@ -29,14 +29,24 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Nav
 import com.myagkov.whenthen.Screen
+import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Locations
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.log2
 import kotlin.math.roundToInt
 
 private val UKRAINE = Look(Spot(48.6, 31.4), 4.8)
+
+/** Масштаб, за якого коло займає більшу частину карти завширшки близько 330 dp. */
+private fun zoomFor(spot: Spot, radius: Int): Double {
+    val metersPerDp = 2.5 * radius / 330
+    return log2(78_271.5 * cos(spot.lat * PI / 180) / metersPerDp)
+}
 
 @Composable
 fun PlaceScreen(nav: Nav) {
@@ -46,7 +56,7 @@ fun PlaceScreen(nav: Nav) {
     var point by remember { mutableStateOf(if (had) Spot(rule.lat, rule.lon) else null) }
     var radius by remember { mutableIntStateOf(rule.radius) }
     var name by remember { mutableStateOf(rule.deviceName) }
-    var look by remember { mutableStateOf(point?.let { Look(it, 15.5) } ?: UKRAINE) }
+    var look by remember { mutableStateOf(point?.let { Look(it, zoomFor(it, rule.radius)) } ?: UKRAINE) }
     var searching by remember { mutableStateOf(false) }
 
     fun findMe(choose: Boolean) {
@@ -56,7 +66,7 @@ fun PlaceScreen(nav: Nav) {
             if (found != null) {
                 val here = Spot(found.latitude, found.longitude)
                 if (choose) point = here
-                if (choose || point == null) look = Look(here, 15.5)
+                if (choose || point == null) look = Look(here, zoomFor(here, radius))
             } else if (choose) {
                 Toast.makeText(context, "Не вдалося визначити місце. Перевірте геолокацію.", Toast.LENGTH_LONG).show()
             }
@@ -76,11 +86,18 @@ fun PlaceScreen(nav: Nav) {
                 if (point == null) {
                     Hint("Торкніться місця на карті або натисніть «Я тут».")
                 } else {
-                    Text("Радіус: $radius м", style = MaterialTheme.typography.bodyLarge)
+                    Text("Радіус: ${RuleLogic.radiusText(radius)}", style = MaterialTheme.typography.bodyLarge)
                     Slider(
-                        value = radius.toFloat(),
-                        onValueChange = { radius = (it / 25).roundToInt() * 25 },
-                        valueRange = 50f..500f,
+                        value = RuleLogic.radiusIndex(radius).toFloat(),
+                        onValueChange = { position ->
+                            val next = RuleLogic.RADII[position.roundToInt()]
+                            if (next != radius) {
+                                radius = next
+                                // Карта віддаляється або наближається, щоб коло було видно повністю.
+                                point?.let { look = Look(it, zoomFor(it, next)) }
+                            }
+                        },
+                        valueRange = 0f..RuleLogic.RADII.lastIndex.toFloat(),
                     )
                     if (radius < 100) {
                         Hint("Менше 100 м ненадійно: похибка геолокації може бути більшою за саму зону.")
@@ -125,7 +142,8 @@ fun parkedAt(time: Long): String =
 @Composable
 fun ParkingScreen(nav: Nav) {
     val context = LocalContext.current
-    val car = Store.parked
+    val owner = Store.cars.firstOrNull { it.address == nav.car }
+    val car = owner?.parked
     Page(
         title = "Де машина",
         onBack = { nav.back() },
@@ -133,7 +151,7 @@ fun ParkingScreen(nav: Nav) {
             if (car != null) {
                 TextButton(
                     onClick = {
-                        Store.updateParked(null)
+                        Store.updateParked(nav.car, null)
                         nav.screen = Screen.RULES
                     }
                 ) { Text("Забути") }
@@ -149,12 +167,12 @@ fun ParkingScreen(nav: Nav) {
         Column(Modifier.fillMaxSize().padding(padding)) {
             MapCanvas(look, spot, car.accuracy.coerceAtLeast(5), Modifier.fillMaxWidth().weight(1f))
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(Store.carName, style = MaterialTheme.typography.titleMedium)
+                Text(owner.name, style = MaterialTheme.typography.titleMedium)
                 Hint("Припарковано ${parkedAt(car.time)}. Коло показує похибку: близько ${car.accuracy} м.")
                 Button(
                     onClick = {
                         val at = "${car.lat},${car.lon}"
-                        val uri = Uri.parse("geo:$at?q=$at(${Uri.encode("Машина")})")
+                        val uri = Uri.parse("geo:$at?q=$at(${Uri.encode(owner.name)})")
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }.onFailure {
                             Toast.makeText(context, "Немає застосунку з картами", Toast.LENGTH_LONG).show()
                         }
