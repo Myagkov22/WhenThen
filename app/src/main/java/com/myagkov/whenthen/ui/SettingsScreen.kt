@@ -25,8 +25,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Nav
 import com.myagkov.whenthen.Screen
+import com.myagkov.whenthen.data.QuietHours
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Notifier
+import com.myagkov.whenthen.event.Triggers
 
 @Composable
 fun SettingsScreen(nav: Nav) {
@@ -38,6 +40,11 @@ fun SettingsScreen(nav: Nav) {
     val hidden = remember(nav.resumed) { Notifier.monitorHidden(context) }
     val battery = remember(nav.resumed) { Permissions.batteryUnrestricted(context) }
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
+
+    fun update(hours: QuietHours) {
+        Store.updateQuiet(hours)
+        Triggers.sync(context)
+    }
 
     Page(title = "Налаштування", onBack = { nav.back() }) { padding ->
         Column(
@@ -56,19 +63,24 @@ fun SettingsScreen(nav: Nav) {
                         "Без звуку й вібрації",
                         "У ці години пуші приходитимуть тихо, для всіх правил",
                         quiet.enabled,
-                    ) { Store.updateQuiet(quiet.copy(enabled = it)) }
+                    ) { update(quiet.copy(enabled = it)) }
                     if (quiet.enabled) {
                         Row(
                             Modifier.padding(vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             TimeButton("З", quiet.fromMinute, Modifier.weight(1f)) {
-                                Store.updateQuiet(Store.quiet.copy(fromMinute = it))
+                                update(Store.quiet.copy(fromMinute = it))
                             }
                             TimeButton("До", quiet.toMinute, Modifier.weight(1f)) {
-                                Store.updateQuiet(Store.quiet.copy(toMinute = it))
+                                update(Store.quiet.copy(toMinute = it))
                             }
                         }
+                        SwitchRow(
+                            "Не стежити за Wi-Fi й місцями",
+                            "Береже батарею. Такі правила в тихі години не спрацюють, а Bluetooth – так, але без звуку",
+                            quiet.pause,
+                        ) { update(quiet.copy(pause = it)) }
                     }
                 }
             }

@@ -1,7 +1,10 @@
 package com.myagkov.whenthen.event
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
 import com.myagkov.whenthen.data.Decision
 import com.myagkov.whenthen.data.Rule
@@ -10,6 +13,7 @@ import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
 import java.time.LocalDateTime
+import java.time.ZoneId
 
 /** Вирішує, які правила спрацьовують на подію Bluetooth, Wi-Fi або місця. */
 object Engine {
@@ -105,10 +109,37 @@ object Engine {
             ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }
 
-/** Приводить стеження за Wi-Fi та місцями у відповідність до ввімкнених правил. */
+/**
+ * Приводить стеження за Wi-Fi та місцями у відповідність до правил: лише ввімкнені,
+ * лише в їхній час і не в тихі години.
+ */
 object Triggers {
+    const val ACTION_TICK = "com.myagkov.whenthen.TICK"
+
     fun sync(context: Context) {
         WifiMonitor.sync(context, baseline = true)
         Geofences.sync(context)
+        schedule(context)
+    }
+
+    /** Один будильник на момент, коли стеження треба ввімкнути або вимкнути. */
+    fun schedule(context: Context) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val intent = PendingIntent.getBroadcast(
+            context, 0, Intent(context, StartReceiver::class.java).setAction(ACTION_TICK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val next = RuleLogic.nextChange(Store.rules, Store.quiet, LocalDateTime.now())
+        if (next == null) {
+            alarms.cancel(intent)
+            return
+        }
+        // Секунда запасу, щоб точно опинитися вже після межі.
+        val at = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli() + 1_000
+        if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
+            alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        } else {
+            alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
+        }
     }
 }

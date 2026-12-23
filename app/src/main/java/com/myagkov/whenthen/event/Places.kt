@@ -26,7 +26,7 @@ object Geofences {
     @SuppressLint("MissingPermission")
     fun sync(context: Context, force: Boolean = false) {
         if (force) Store.updateFences(emptySet())
-        val rules = Store.rules.filter { it.enabled && it.source == Source.PLACE }
+        val rules = Store.watched(Source.PLACE)
         val wanted = rules.associateBy { "${it.id}|${it.lat}|${it.lon}|${it.radius}" }
         val known = Store.fences
         if (wanted.keys == known) return
