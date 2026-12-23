@@ -96,6 +96,8 @@ fun EditScreen(nav: Nav) {
                     onClick = {
                         if (!Notifier.show(context, named(rule), test = true)) {
                             toast("Сповіщення заборонені. Дозвольте їх у налаштуваннях.")
+                        } else if (rule.sound && Notifier.quietNow()) {
+                            toast("Зараз тихі години, тому пуш прийшов без звуку")
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -291,7 +293,7 @@ private fun named(rule: Rule): Rule =
     if (rule.name.isBlank()) rule.copy(name = rule.deviceName.ifBlank { "Нове правило" }) else rule
 
 @Composable
-private fun TimeButton(label: String, minutes: Int, modifier: Modifier, onPick: (Int) -> Unit) {
+fun TimeButton(label: String, minutes: Int, modifier: Modifier, onPick: (Int) -> Unit) {
     val context = LocalContext.current
     OutlinedButton(
         onClick = {

@@ -48,6 +48,30 @@ fun SettingsScreen(nav: Nav) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            SectionTitle("Тихі години")
+            Panel {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    val quiet = Store.quiet
+                    SwitchRow(
+                        "Без звуку й вібрації",
+                        "У ці години пуші приходитимуть тихо, для всіх правил",
+                        quiet.enabled,
+                    ) { Store.updateQuiet(quiet.copy(enabled = it)) }
+                    if (quiet.enabled) {
+                        Row(
+                            Modifier.padding(vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            TimeButton("З", quiet.fromMinute, Modifier.weight(1f)) {
+                                Store.updateQuiet(Store.quiet.copy(fromMinute = it))
+                            }
+                            TimeButton("До", quiet.toMinute, Modifier.weight(1f)) {
+                                Store.updateQuiet(Store.quiet.copy(toMinute = it))
+                            }
+                        }
+                    }
+                }
+            }
             SectionTitle("Дозволи")
             Panel {
                 Status("Пристрої поблизу", "Список Bluetooth і події підключення", bluetooth) {

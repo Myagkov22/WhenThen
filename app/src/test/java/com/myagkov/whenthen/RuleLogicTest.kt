@@ -1,6 +1,7 @@
 package com.myagkov.whenthen
 
 import com.myagkov.whenthen.data.Decision
+import com.myagkov.whenthen.data.QuietHours
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
 import java.time.LocalDateTime
@@ -38,6 +39,18 @@ class RuleLogicTest {
         assertTrue(RuleLogic.inWindow(r, wed.withHour(23)))
         assertTrue(RuleLogic.inWindow(r, wed.plusDays(1).withHour(1)))
         assertFalse(RuleLogic.inWindow(r, wed.withHour(1)))
+    }
+
+    @Test fun quietHours() {
+        val night = QuietHours(enabled = true)
+        assertTrue(RuleLogic.isQuiet(night, 23 * 60))
+        assertTrue(RuleLogic.isQuiet(night, 3 * 60))
+        assertFalse(RuleLogic.isQuiet(night, 7 * 60))
+        assertFalse(RuleLogic.isQuiet(night, 12 * 60))
+        assertFalse(RuleLogic.isQuiet(night.copy(enabled = false), 3 * 60))
+        val lunch = QuietHours(true, 13 * 60, 14 * 60)
+        assertTrue(RuleLogic.isQuiet(lunch, 13 * 60 + 30))
+        assertFalse(RuleLogic.isQuiet(lunch, 14 * 60))
     }
 
     @Test fun networkPlaceholder() = assertEquals("Дім", RuleLogic.fill("{мережа}", "Дім", ""))

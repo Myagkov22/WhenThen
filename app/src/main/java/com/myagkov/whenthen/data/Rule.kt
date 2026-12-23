@@ -28,6 +28,13 @@ data class Rule(
     val days: Set<Int> = setOf(1, 2, 3, 4, 5),
 )
 
+/** Тихі години: сповіщення приходять, але без звуку й вібрації. */
+data class QuietHours(
+    val enabled: Boolean = false,
+    val fromMinute: Int = 23 * 60,
+    val toMinute: Int = 7 * 60,
+)
+
 enum class Decision { FIRE, DUPLICATE, COOLDOWN, OUT_OF_WINDOW }
 
 /** Чиста логіка без Android, перевіряється юніт-тестами. */
@@ -59,6 +66,16 @@ object RuleLogic {
             from < to -> today in rule.days && minute >= from && minute < to
             // Проміжок через північ: після 00:00 рахується день, коли він почався.
             else -> (minute >= from && today in rule.days) || (minute < to && yesterday in rule.days)
+        }
+    }
+
+    fun isQuiet(quiet: QuietHours, minute: Int): Boolean {
+        val from = quiet.fromMinute
+        val to = quiet.toMinute
+        return quiet.enabled && when {
+            from == to -> true // цілу добу
+            from < to -> minute >= from && minute < to
+            else -> minute >= from || minute < to // через північ
         }
     }
 

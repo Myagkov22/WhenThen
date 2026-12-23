@@ -18,6 +18,7 @@ import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Store
 import java.text.SimpleDateFormat
+import java.time.LocalTime
 import java.util.Date
 import java.util.Locale
 
@@ -77,6 +78,12 @@ object Notifier {
     fun allowed(context: Context): Boolean =
         NotificationManagerCompat.from(context).areNotificationsEnabled()
 
+    /** Чи діють зараз тихі години з налаштувань. */
+    fun quietNow(): Boolean {
+        val now = LocalTime.now()
+        return RuleLogic.isQuiet(Store.quiet, now.hour * 60 + now.minute)
+    }
+
     /** [quiet] – повернення після змахування: без звуку й вібрації. */
     @SuppressLint("MissingPermission")
     fun show(context: Context, rule: Rule, quiet: Boolean = false, test: Boolean = false): Boolean {
@@ -93,7 +100,7 @@ object Notifier {
             Intent(context, MainActivity::class.java).putExtra(EXTRA_RULE, id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val builder = NotificationCompat.Builder(context, if (rule.sound && !quiet) LOUD else QUIET)
+        val builder = NotificationCompat.Builder(context, if (rule.sound && !quiet && !quietNow()) LOUD else QUIET)
             .setSmallIcon(R.drawable.ic_bell)
             .setColor(0xFF00658E.toInt())
             .setContentTitle(title)

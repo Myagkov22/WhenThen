@@ -20,6 +20,9 @@ object Store {
     var log by mutableStateOf<List<LogEntry>>(emptyList())
         private set
 
+    var quiet by mutableStateOf(QuietHours())
+        private set
+
     /** Мережі Wi-Fi, у яких телефон зараз є (див. WifiMonitor). */
     var present: Set<String> = emptySet()
         private set
@@ -32,8 +35,20 @@ object Store {
         prefs = context.getSharedPreferences("whenthen", Context.MODE_PRIVATE)
         rules = array("rules").map(::ruleFrom)
         log = array("log").map { LogEntry(it.getLong("t"), it.getString("r"), it.getString("w"), it.optBoolean("s")) }
+        val hours = QuietHours()
+        quiet = QuietHours(
+            prefs.getBoolean("quiet", hours.enabled),
+            prefs.getInt("quietFrom", hours.fromMinute),
+            prefs.getInt("quietTo", hours.toMinute),
+        )
         present = strings("present").toSet()
         seen = strings("seen")
+    }
+
+    fun updateQuiet(hours: QuietHours) {
+        quiet = hours
+        prefs.edit().putBoolean("quiet", hours.enabled)
+            .putInt("quietFrom", hours.fromMinute).putInt("quietTo", hours.toMinute).commit()
     }
 
     fun hasWifiRules(): Boolean = rules.any { it.enabled && it.source == Source.WIFI }
