@@ -22,6 +22,10 @@
     <!-- Щоб правило могло відкрити застосунок, поки WhenThen у фоні -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Оновлення з GitHub -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
+
     <!-- Список застосунків, які можна відкрити -->
     <queries>
         <intent>
@@ -74,6 +78,14 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Watches Wi-Fi connections to show the user's own reminders" />
         </service>
+
+        <receiver
+            android:name=".event.UpdateReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".event.InstallReceiver"
+            android:exported="false" />
 
         <receiver
             android:name=".event.GeofenceReceiver"
