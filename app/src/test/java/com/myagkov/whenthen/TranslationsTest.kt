@@ -36,5 +36,5 @@ class TranslationsTest {
         assertTrue(folder, texts.getValue("mark_time") in RuleLogic.TIME_MARKS)
     }
 
-    private fun marks(text: String) = Regex("%\\d\\$s|%%").findAll(text).map { it.value }.sorted().toList()
+    private fun marks(text: String) = Regex("%\\d[$]s|%%").findAll(text).map { it.value }.sorted().toList()
 }
