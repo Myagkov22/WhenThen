@@ -5,6 +5,7 @@ import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Geofences
 import com.myagkov.whenthen.event.Notifier
 import com.myagkov.whenthen.event.Updates
+import java.io.File
 
 class App : Application() {
     override fun onCreate() {
@@ -12,7 +13,11 @@ class App : Application() {
         Store.init(this)
         Language.init(this)
         Notifier.createChannels(this)
-        Geofences.sync(this)
+        // Копія на новому телефоні пам'ятає зони зі старого, а система їх не знає.
+        // Файл у noBackupFilesDir на новий телефон не переноситься.
+        val here = File(noBackupFilesDir, "here")
+        Geofences.sync(this, force = !here.exists())
+        runCatching { here.createNewFile() }
         Updates.schedule(this)
     }
 }

@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import androidx.core.content.pm.PackageInfoCompat
 import com.myagkov.whenthen.R
+import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.tr
 import java.io.InputStream
@@ -52,6 +53,9 @@ sealed interface UpdateState {
 object Updates {
     private const val LATEST = "https://api.github.com/repos/Myagkov22/WhenThen/releases/latest"
     private const val PAUSE_MS = 6 * 60 * 60_000L
+    /** Процес щойно перезапустився: чиє це встановлення, не пам'ятаємо, тож слухаємо будь-яке. */
+    private const val ANY = -1
+    private const val NONE = -2
     private const val WANTED_MS = 10 * 60_000L
 
     private val worker = Executors.newSingleThreadExecutor()
@@ -59,6 +63,18 @@ object Updates {
 
     var state by mutableStateOf<UpdateState>(UpdateState.Idle)
         private set
+
+    /** Встановлення, за яким стежимо зараз; відповіді про попередні не цікавлять. */
+    @Volatile
+    private var session = ANY
+    private var installing: Release? = null
+
+    fun isCurrent(id: Int): Boolean = session == ANY || id == session
+
+    /** Android питає, чи встановлювати. Якщо вікно просто закриють, кнопка має лишитися. */
+    fun waitingForUser() {
+        installing?.let { state = UpdateState.Available(it) }
+    }
 
     fun current(context: Context): Long =
         PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
@@ -153,6 +169,8 @@ object Updates {
     fun install(context: Context, release: Release) {
         if (state is UpdateState.Downloading || state is UpdateState.Installing) return
         state = UpdateState.Downloading(release, 0)
+        installing = release
+        session = NONE
         val app = context.applicationContext
         worker.execute {
             runCatching { download(app, release) }.onFailure {
@@ -172,7 +190,10 @@ object Updates {
                 setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
             }
         }
+        // Недокінчені попередні спроби лише займають місце.
+        installer.mySessions.forEach { old -> runCatching { installer.abandonSession(old.sessionId) } }
         val id = installer.createSession(params)
+        session = id
         try {
             installer.openSession(id).use { session ->
                 val connection = open(release.url)
@@ -232,7 +253,7 @@ object Updates {
         )
         if (Store.updateNotify) {
             alarms.setInexactRepeating(
-                AlarmManager.RTC, System.currentTimeMillis() + AlarmManager.INTERVAL_DAY,
+                AlarmManager.RTC, RuleLogic.nextUpdateCheck(Store.updateCheckedAt, System.currentTimeMillis()),
                 AlarmManager.INTERVAL_DAY, intent,
             )
         } else {
@@ -258,10 +279,13 @@ class UpdateReceiver : BroadcastReceiver() {
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         Log.i("WhenThen", "Install: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
+        if (!Updates.isCurrent(intent.getIntExtra(PackageInstaller.EXTRA_SESSION_ID, -1))) return
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
-            PackageInstaller.STATUS_PENDING_USER_ACTION ->
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                Updates.waitingForUser()
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
                     ?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            }
             PackageInstaller.STATUS_SUCCESS -> Unit
             PackageInstaller.STATUS_FAILURE_ABORTED -> Updates.failed(tr(R.string.update_cancelled))
             PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->

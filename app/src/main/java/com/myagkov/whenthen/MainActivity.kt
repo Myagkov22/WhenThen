@@ -141,12 +141,15 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         nav.resumed++
         Triggers.sync(this)
+        Notifier.remindOverdue(this)
         Updates.continueInstall(this)
         Updates.checkSometimes(this)
     }
 
     /** Натиснули на звичайне сповіщення: воно зникає, отже нагадування побачили. */
     private fun acknowledge(intent: Intent?) {
+        // Відкрили зі списку недавніх: це старий намір, а не щойно натиснуте сповіщення.
+        if ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
         val rule = Store.rule(intent?.getIntExtra(Notifier.EXTRA_RULE, 0) ?: 0) ?: return
         if (!rule.repeatUntilDone) Store.setActive(rule.id, false)
     }

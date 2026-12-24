@@ -48,10 +48,7 @@ class ActionReceiver : BroadcastReceiver() {
                 Notifier.snooze(context, id)
                 Store.addLog(rule, tr(R.string.log_snoozed))
             }
-            REMIND -> if (Store.isActive(id)) {
-                Notifier.show(context, rule)
-                Store.addLog(rule, tr(R.string.log_again))
-            }
+            REMIND -> if (Store.isActive(id)) Notifier.remind(context, rule) else Store.setSnoozed(id, 0)
             SWIPED -> if (rule.repeatUntilDone && Store.isActive(id)) {
                 Notifier.show(context, rule, quiet = true)
             } else {

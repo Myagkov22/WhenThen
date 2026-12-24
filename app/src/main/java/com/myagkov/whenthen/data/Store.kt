@@ -271,6 +271,12 @@ object Store {
         prefs.edit().putBoolean("active_$id", active).commit()
     }
 
+    /** До якого часу відкладено нагадування; 0 – не відкладено. Сам будильник система може забути. */
+    fun snoozedUntil(id: Int): Long = prefs.getLong("snooze_$id", 0)
+    fun setSnoozed(id: Int, until: Long) {
+        prefs.edit().apply { if (until > 0) putLong("snooze_$id", until) else remove("snooze_$id") }.commit()
+    }
+
     fun addLog(rule: Rule, what: String) = add(LogEntry(System.currentTimeMillis(), rule.name, what))
 
     /** Службовий запис: видно в журналі, але не на головному екрані. */
