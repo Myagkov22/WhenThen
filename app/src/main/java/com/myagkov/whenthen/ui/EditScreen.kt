@@ -183,7 +183,6 @@ fun EditScreen(nav: Nav) {
                 }
             }
             EventSwitch(rule.source, rule.trigger) { change(rule.copy(trigger = it)) }
-            Hint(eventText(rule.source, rule.trigger))
             Panel(Modifier.clickable { 
                 nav.screen = when (rule.source) {
                     Source.BLUETOOTH -> Screen.DEVICE
