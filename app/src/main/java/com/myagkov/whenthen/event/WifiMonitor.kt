@@ -22,8 +22,10 @@ import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.os.HandlerCompat
+import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.tr
 
 /**
  * Стежить за мережами Wi-Fi. На відміну від Bluetooth, Android не будить застосунок
@@ -67,7 +69,7 @@ object WifiMonitor {
         if (ssid in Store.present) return
         Store.updatePresent(Store.present + ssid)
         if (silent) return
-        Store.addSystemLog(ssid, "мережу Wi-Fi підключено")
+        Store.addSystemLog(ssid, tr(R.string.log_wifi_on))
         Engine.onWifi(context, ssid, connected = true)
     }
 
@@ -92,7 +94,7 @@ object WifiMonitor {
             if (now == null || now == ssid) return
         }
         Store.updatePresent(Store.present - ssid)
-        Store.addSystemLog(ssid, "мережі Wi-Fi немає вже 2 хвилини")
+        Store.addSystemLog(ssid, tr(R.string.log_wifi_off))
         Engine.onWifi(context, ssid, connected = false)
     }
 
@@ -254,6 +256,8 @@ class StartReceiver : BroadcastReceiver() {
                 Geofences.sync(context, force = true)
                 Triggers.schedule(context)
             }
+            // Назви каналів сповіщень у налаштуваннях телефона – новою мовою.
+            Intent.ACTION_LOCALE_CHANGED -> Notifier.createChannels(context)
             // Годинник або часовий пояс змінився, чи настав час одного з правил.
             Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED, Triggers.ACTION_TICK ->
                 Triggers.sync(context)

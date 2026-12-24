@@ -18,9 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.myagkov.whenthen.R
 import com.myagkov.whenthen.event.Release
 import com.myagkov.whenthen.event.UpdateState
 import com.myagkov.whenthen.event.Updates
+import com.myagkov.whenthen.tr
 
 /** [compact] – на головному екрані: видно лише тоді, коли є що оновлювати. */
 @Composable
@@ -35,31 +37,31 @@ fun UpdatePanel(version: String, compact: Boolean) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             when (state) {
                 is UpdateState.Available -> {
-                    Text("Є нова версія: ${state.release.title}", style = MaterialTheme.typography.titleMedium)
+                    Text(tr(R.string.update_available, state.release.title), style = MaterialTheme.typography.titleMedium)
                     if (state.release.notes.isNotEmpty()) Hint(state.release.notes)
                     Button(onClick = { start(context, state.release) }) {
-                        Text("Оновити · ${(state.release.size / 1_000_000).coerceAtLeast(1)} МБ")
+                        Text(tr(R.string.update_button, (state.release.size / 1_000_000).coerceAtLeast(1).toString()))
                     }
                 }
                 is UpdateState.Downloading -> {
-                    Text("Завантажую ${state.release.title}: ${state.percent}%", style = MaterialTheme.typography.bodyLarge)
+                    Text(tr(R.string.downloading, state.release.title, state.percent.toString()), style = MaterialTheme.typography.bodyLarge)
                     LinearProgressIndicator(progress = { state.percent / 100f }, modifier = Modifier.fillMaxWidth())
                 }
                 is UpdateState.Installing -> {
-                    Text("Встановлюю…", style = MaterialTheme.typography.bodyLarge)
-                    Hint("Застосунок закриється сам. Правила залишаться.")
+                    Text(tr(R.string.installing), style = MaterialTheme.typography.bodyLarge)
+                    Hint(tr(R.string.installing_hint))
                 }
                 else -> {
-                    Text("Версія $version", style = MaterialTheme.typography.bodyLarge)
+                    Text(tr(R.string.version, version), style = MaterialTheme.typography.bodyLarge)
                     when (state) {
-                        is UpdateState.Latest -> Hint("Це найновіша версія.")
+                        is UpdateState.Latest -> Hint(tr(R.string.latest))
                         is UpdateState.Failed -> Hint(state.message)
                         else -> Unit
                     }
                     OutlinedButton(
                         onClick = { Updates.check(context) },
                         enabled = state !is UpdateState.Checking,
-                    ) { Text(if (state is UpdateState.Checking) "Перевіряю…" else "Перевірити оновлення") }
+                    ) { Text(if (state is UpdateState.Checking) tr(R.string.checking) else tr(R.string.check_updates)) }
                 }
             }
         }
@@ -71,7 +73,7 @@ private fun start(context: Context, release: Release) {
         Updates.install(context, release)
         return
     }
-    Toast.makeText(context, "Дозвольте WhenThen встановлювати застосунки й поверніться сюди", Toast.LENGTH_LONG).show()
+    Toast.makeText(context, tr(R.string.allow_installs), Toast.LENGTH_LONG).show()
     context.startActivity(
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
     )

@@ -77,6 +77,12 @@ object Store {
         set(value) {
             prefs.edit().putLong("updateNotified", value).commit()
         }
+    /** Мова, вибрана в налаштуваннях до Android 13; порожня – як у телефоні. */
+    var language: String
+        get() = prefs.getString("language", "").orEmpty()
+        set(value) {
+            prefs.edit().putString("language", value).commit()
+        }
     var updateNotify: Boolean
         get() = prefs.getBoolean("updateNotify", true)
         set(value) {

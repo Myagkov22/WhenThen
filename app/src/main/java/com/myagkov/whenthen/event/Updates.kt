@@ -15,7 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
 import androidx.core.content.pm.PackageInfoCompat
+import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.tr
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -81,7 +83,7 @@ object Updates {
                     release == null -> {
                         Log.w("WhenThen", "Update check failed", result.exceptionOrNull())
                         if (silent) UpdateState.Idle
-                        else UpdateState.Failed("Не вдалося перевірити. Спробуйте, коли буде інтернет.")
+                        else UpdateState.Failed(tr(R.string.update_check_failed))
                     }
                     release.code > current(app) -> UpdateState.Available(release)
                     else -> UpdateState.Latest
@@ -110,7 +112,7 @@ object Updates {
                 // Номер збірки CI – це і є versionCode.
                 code = json.getString("tag_name").removePrefix("build-").toLong(),
                 title = apk.getString("name").removeSuffix(".apk").replace('-', ' '),
-                notes = json.optString("body").trim(),
+                notes = notes(json.optString("body")),
                 url = apk.getString("browser_download_url"),
                 size = apk.getLong("size"),
                 sha256 = apk.optString("digest").removePrefix("sha256:").takeIf { it.length == 64 }.orEmpty(),
@@ -120,6 +122,12 @@ object Updates {
         }
     }
 
+    /** Опис релізу: українською, а після рядка «---» англійською для всіх інших мов. */
+    private fun notes(body: String): String {
+        val parts = body.replace("\r", "").split("\n---\n")
+        return if (tr(R.string.lang) == "uk") parts.first().trim() else parts.getOrElse(1) { "" }.trim()
+    }
+
     fun install(context: Context, release: Release) {
         if (state is UpdateState.Downloading || state is UpdateState.Installing) return
         state = UpdateState.Downloading(release, 0)
@@ -127,7 +135,7 @@ object Updates {
         worker.execute {
             runCatching { download(app, release) }.onFailure {
                 Log.w("WhenThen", "Update failed", it)
-                main.post { state = UpdateState.Failed("Не вдалося завантажити оновлення. Спробуйте ще раз.", installing = true) }
+                main.post { state = UpdateState.Failed(tr(R.string.update_download_failed), installing = true) }
             }
         }
     }
@@ -233,11 +241,11 @@ class InstallReceiver : BroadcastReceiver() {
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
                     ?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             PackageInstaller.STATUS_SUCCESS -> Unit
-            PackageInstaller.STATUS_FAILURE_ABORTED -> Updates.failed("Оновлення скасовано.")
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Updates.failed(tr(R.string.update_cancelled))
             PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
-                Updates.failed("Android відхилив файл: інший підпис або несумісна версія.")
-            PackageInstaller.STATUS_FAILURE_STORAGE -> Updates.failed("Бракує місця на телефоні.")
-            else -> Updates.failed("Не вдалося встановити оновлення.")
+                Updates.failed(tr(R.string.update_rejected))
+            PackageInstaller.STATUS_FAILURE_STORAGE -> Updates.failed(tr(R.string.update_no_space))
+            else -> Updates.failed(tr(R.string.update_failed))
         }
     }
 }

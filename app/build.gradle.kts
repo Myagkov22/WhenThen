@@ -13,9 +13,12 @@ android {
         minSdk = 26
         targetSdk = 35
         // Карта має нативний код. Лише arm64, інакше APK був би вчетверо більшим.
+        // Лише мови з власним перекладом: інакше бібліотеки «знають» решту, і Android
+        // показував би мішанину замість англійської.
+        resourceConfigurations += listOf("en", "uk", "cs", "de", "es", "fr", "it", "pl", "pt", "ro", "tr")
         ndk { abiFilters += "arm64-v8a" }
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.7.1"
+        versionName = "0.8"
     }
 
     signingConfigs {

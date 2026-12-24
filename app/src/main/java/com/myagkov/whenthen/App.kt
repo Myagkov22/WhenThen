@@ -10,6 +10,7 @@ class App : Application() {
     override fun onCreate() {
         super.onCreate()
         Store.init(this)
+        Language.init(this)
         Notifier.createChannels(this)
         Geofences.sync(this)
         Updates.schedule(this)

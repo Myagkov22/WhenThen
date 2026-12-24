@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Nav
 import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.BtDevice
+import com.myagkov.whenthen.tr
 
 @Composable
 fun DeviceScreen(
@@ -49,7 +50,7 @@ fun DeviceScreen(
     val paired = remember(nav.resumed) { Devices.paired(context) }
     // Вибрані раніше, яких телефон зараз не показує (наприклад, вимкнено Bluetooth).
     val devices = paired + picked.filter { p -> paired.none { it.address == p.address } }
-        .map { Device(it.address, it.name, "Немає серед пристроїв телефона", R.drawable.ic_bluetooth, false) }
+        .map { Device(it.address, it.name, tr(R.string.not_paired), R.drawable.ic_bluetooth, false) }
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result ->
@@ -60,14 +61,14 @@ fun DeviceScreen(
     }
 
     Page(
-        title = "Пристрої Bluetooth",
+        title = tr(R.string.bt_devices),
         onBack = { nav.back() },
         bottom = {
             Button(
                 onClick = { onDone(picked) },
                 enabled = allowNone || picked.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
-            ) { Text(if (picked.size > 1) "Готово: ${picked.size}" else "Готово") }
+            ) { Text(if (picked.size > 1) tr(R.string.done_count, picked.size.toString()) else tr(R.string.done)) }
         },
     ) { padding ->
         LazyColumn(
@@ -77,9 +78,9 @@ fun DeviceScreen(
         ) {
             if (!allowed) {
                 item {
-                    Hint("Щоб показати ваші пристрої, потрібен дозвіл «Пристрої поблизу».")
+                    Hint(tr(R.string.bt_permission))
                     Button(onClick = { launcher.launch(Permissions.missing(context).toTypedArray()) }) {
-                        Text("Дозволити")
+                        Text(tr(R.string.allow))
                     }
                 }
                 return@LazyColumn
@@ -87,7 +88,7 @@ fun DeviceScreen(
             item {
                 Hint(
                     if (on) hint
-                    else "Bluetooth вимкнено. Увімкніть його, щоб побачити список."
+                    else tr(R.string.bt_off)
                 )
             }
             items(devices, key = { it.address }) { device ->
@@ -106,7 +107,7 @@ fun DeviceScreen(
                         RoundIcon(device.icon, active = device.connected)
                         Column(Modifier.weight(1f)) {
                             Text(device.name, style = MaterialTheme.typography.bodyLarge)
-                            Hint(device.kind + if (device.connected) " · підключено зараз" else "")
+                            Hint(device.kind + if (device.connected) " · " + tr(R.string.device_connected_now) else "")
                         }
                         Checkbox(checked = selected, onCheckedChange = null)
                     }
@@ -114,12 +115,11 @@ fun DeviceScreen(
             }
             item {
                 Hint(
-                    "Немає потрібного пристрою? Спершу створіть із ним пару в налаштуваннях телефона, " +
-                        "потім поверніться сюди."
+                    tr(R.string.bt_missing)
                 )
                 OutlinedButton(
                     onClick = { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }
-                ) { Text("Налаштування Bluetooth") }
+                ) { Text(tr(R.string.bt_settings)) }
             }
         }
     }

@@ -5,7 +5,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.core.content.IntentCompat
+import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.tr
 
 /** Android сам будить застосунок на ці події, фонова служба не потрібна. */
 class BluetoothReceiver : BroadcastReceiver() {
@@ -40,15 +42,15 @@ class ActionReceiver : BroadcastReceiver() {
             DONE -> {
                 Notifier.cancel(context, id)
                 Store.setActive(id, false)
-                Store.addLog(rule, "натиснуто «Готово»")
+                Store.addLog(rule, tr(R.string.log_done))
             }
             SNOOZE -> {
                 Notifier.snooze(context, id)
-                Store.addLog(rule, "відкладено на 5 хвилин")
+                Store.addLog(rule, tr(R.string.log_snoozed))
             }
             REMIND -> if (Store.isActive(id)) {
                 Notifier.show(context, rule)
-                Store.addLog(rule, "нагадано ще раз")
+                Store.addLog(rule, tr(R.string.log_again))
             }
             SWIPED -> if (rule.repeatUntilDone && Store.isActive(id)) {
                 Notifier.show(context, rule, quiet = true)
