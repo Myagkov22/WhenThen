@@ -36,7 +36,7 @@ jobs:
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           if [ -z "$SIGNING_KEY_B64" ] || [ -z "$SIGNING_KEY_PASSWORD" ]; then
-            echo "::warning::Немає SIGNING_KEY_B64 або SIGNING_KEY_PASSWORD: реліз не створюємо"
+            echo "::warning::Немає SIGNING_KEY_B64 або SIGNING_KEY_PASSWORD: реліз лишається чернеткою, доки APK не підпишуть новим ключем"
             exit 0
           fi
           printf '%s' "$SIGNING_KEY_B64" | base64 -di > "$RUNNER_TEMP/key.p12"
@@ -59,3 +59,15 @@ jobs:
           body: ${{ github.event.head_commit.message }}
           files: WhenThen-${{ env.VERSION }}.apk
           make_latest: true
+
+      # Без секретів: чернетка з APK під старим ключем. Її видно лише власнику,
+      # перед публікацією файл перепідписують через ci/sign.sh.
+      - name: Draft release
+        if: env.SIGNED != 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          tag_name: build-${{ github.run_number }}
+          name: WhenThen ${{ env.VERSION }} – збірка ${{ github.run_number }}
+          body: ${{ github.event.head_commit.message }}
+          files: WhenThen-${{ env.VERSION }}.apk
