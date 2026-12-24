@@ -84,16 +84,6 @@ class RuleLogicTest {
         assertFalse(RuleLogic.keepParked(exact, rough.copy(accuracy = 2000), 900f)) // надто грубо
     }
 
-    @Test fun parkedPoint() {
-        val exact = ParkedCar(50.45, 30.52, 12, t0)
-        val rough = ParkedCar(50.4503, 30.52, 60, t0 + 60_000)
-        assertTrue(RuleLogic.keepParked(exact, rough, 33f)) // зв'язок блимнув
-        assertFalse(RuleLogic.keepParked(exact, rough.copy(accuracy = 8), 5f)) // новий вимір точніший
-        assertFalse(RuleLogic.keepParked(exact, rough, 300f)) // машина в іншому місці
-        assertFalse(RuleLogic.keepParked(exact, rough.copy(time = t0 + 3_600_000), 33f)) // була поїздка
-        assertFalse(RuleLogic.keepParked(exact, rough.copy(accuracy = 2000), 900f)) // надто грубо
-    }
-
     @Test fun oldPlacesMerge() {
         val home = Place(0, "Дім", 50.45, 30.52, 150)
         val merged = RuleLogic.mergePlaces(listOf(home, home.copy(radius = 500), home))

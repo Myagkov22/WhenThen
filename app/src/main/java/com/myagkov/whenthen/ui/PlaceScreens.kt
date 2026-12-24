@@ -140,7 +140,6 @@ fun PlaceScreen(nav: Nav) {
             val here = Spot(found.latitude, found.longitude)
             look = Look(here, zoomFor(here, radius))
         }
-        if (!done) stopSearch = stop
     }
 
     fun findMe() {
