@@ -28,7 +28,7 @@ fun UpdatePanel(version: String, compact: Boolean) {
     val context = LocalContext.current
     val state = Updates.state
     if (compact && (state is UpdateState.Idle || state is UpdateState.Checking ||
-            state is UpdateState.Latest || state is UpdateState.Failed)
+            state is UpdateState.Latest || (state is UpdateState.Failed && !state.installing))
     ) return
 
     Panel {
