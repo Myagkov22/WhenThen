@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.R
+import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Release
 import com.myagkov.whenthen.event.UpdateState
 import com.myagkov.whenthen.event.Updates
@@ -73,6 +74,7 @@ private fun start(context: Context, release: Release) {
         Updates.install(context, release)
         return
     }
+    Store.updateWanted = System.currentTimeMillis()
     Toast.makeText(context, tr(R.string.allow_installs), Toast.LENGTH_LONG).show()
     context.startActivity(
         Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))

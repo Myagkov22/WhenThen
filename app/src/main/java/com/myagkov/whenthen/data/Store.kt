@@ -72,6 +72,19 @@ object Store {
         set(value) {
             prefs.edit().putLong("updateCheckedAt", value).commit()
         }
+    /** Найновіша збірка, про яку вже знаємо: щоб картка оновлення не зникала після перезапуску. */
+    var updateLatest: Long
+        get() = prefs.getLong("updateLatest", 0)
+        set(value) {
+            prefs.edit().putLong("updateLatest", value).commit()
+        }
+
+    /** Коли натиснули «Оновити», але ще бракувало дозволу на встановлення; 0 – не чекаємо. */
+    var updateWanted: Long
+        get() = prefs.getLong("updateWanted", 0)
+        set(value) {
+            prefs.edit().putLong("updateWanted", value).commit()
+        }
     var updateNotified: Long
         get() = prefs.getLong("updateNotified", 0)
         set(value) {

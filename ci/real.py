@@ -26,29 +26,33 @@ def wait(code):
         for t in ('Update','Оновити','Install'):
             pass
     return None
-print('ABI',sh('getprop ro.product.cpu.abilist')); adb('root'); time.sleep(5); adb('wait-for-device')
+print('ABI',sh('getprop ro.product.cpu.abilist')); adb('root'); time.sleep(5); adb('wait-for-device'); sh('settings put global hide_error_dialogs 1'); time.sleep(45)
+for x in ('Wait',): tap(x)
 def run(apk,label,ui):
     print('=====',label); adb('uninstall',P); print('INSTALL',adb('install','-g',apk)[-120:],ver())
-    sh(f'am start -n {P}/.MainActivity'); time.sleep(8); tap('Нове правило'); time.sleep(1)
+    sh(f'am start -n {P}/.MainActivity'); time.sleep(8); tap('Нове правило','New rule'); time.sleep(1)
     for t,d,a,b,c,e in nodes():
         if t=='Назва': sh(f'input tap {(int(a)+int(c))//2} {(int(b)+int(e))//2+30}'); break
-    sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1); tap('Вийти')
+    sh('input keyevent 4'); sh('input keyevent 4'); time.sleep(1); tap('Вийти','Leave')
     sh(f"touch /data/data/{P}/files/marker"); sh(f'am force-stop {P}'); sh(f'am start -n {P}/.MainActivity'); time.sleep(10); shot(label+'-home'); print('HOME',texts()[:6])
     if ui=='settings':
-        tap('Налаштування'); tap('Перевірити оновлення','Оновити',scroll=True); time.sleep(6); shot(label+'-settings')
-    tap('Оновити',scroll=True); shot(label+'-permission'); print('AFTER TAP',texts()[:5])
-    if not sh(f'appops get {P} REQUEST_INSTALL_PACKAGES').count('allow'):
-        for t,d,a,b,c,e in nodes():
-            if 'Allow' in t: sh(f'input tap {(int(a)+int(c))//2} {(int(b)+int(e))//2}'); break
-        time.sleep(2); print('PERM',sh(f'appops get {P} REQUEST_INSTALL_PACKAGES')); sh(f'appops set {P} REQUEST_INSTALL_PACKAGES allow'); sh(f'am start -n {P}/.MainActivity'); time.sleep(4); shot(label+'-back'); print('BACK',texts()[:6])
-        tap('Оновити',scroll=True)
+        tap('Налаштування','Settings'); tap('Перевірити оновлення','Check for updates','Оновити','Update ',scroll=True); time.sleep(6); shot(label+'-settings')
+    tap('Оновити ·','Update ·',scroll=True); shot(label+'-permission'); print('AFTER TAP',texts()[:4])
+    for t,d,a,b,c,e in nodes():
+        if t.startswith('Allow from'): sh(f'input tap {(int(a)+int(c))//2} {(int(b)+int(e))//2}'); break
+    time.sleep(3); print('PERM',sh(f'appops get {P} REQUEST_INSTALL_PACKAGES'),'PID',sh(f'pidof {P}')); shot(label+'-allowed')
+    sh('input keyevent 4'); time.sleep(3)
+    if 'whenthen' not in sh('dumpsys activity activities | grep -i topResumed'): sh(f'am start -n {P}/.MainActivity'); print('REOPENED')
+    time.sleep(3); shot(label+'-back'); print('BACK',ver(),texts()[:4])
+    if ui!='auto':
+        if not tap('Оновити ·','Update ·'): tap('Налаштування','Settings'); tap('Перевірити оновлення','Check for updates',scroll=True); time.sleep(6); tap('Оновити ·','Update ·',scroll=True)
     for i in range(12):
         time.sleep(5); t=texts(); v=ver()
         if i<3: shot(label+f'-run{i}'); print('RUN',v,t[:4])
-        if v and v[0][0]=='39': break
+        if v and v[0][0]>='39' and len(v[0][0])>1: break
         for x in ('Update','Оновити'):
-            if x in t and 'Do you want to update this app?' in ' '.join(t): tap(x); print('CONFIRM DIALOG')
+            if x in t and 'Do you want' in ' '.join(t): tap(x); print('CONFIRM DIALOG')
     print('RESULT',label,ver(),'MARKER',sh(f'ls /data/data/{P}/files/marker'))
     sh(f'am start -n {P}/.MainActivity'); time.sleep(6); shot(label+'-new'); print('NEW',texts()[:6])
-run('v071.apk','0.7.1','home'); run('v06.apk','0.6','settings')
+run('v06.apk','0.6.2','settings'); run('v071.apk','0.7.1','settings'); run('v1.apk','new','auto')
 print('CRASH',sh('logcat -d -b crash')[-2500:]); print('LOGCAT',sh("logcat -d -s WhenThen | tail -25"))

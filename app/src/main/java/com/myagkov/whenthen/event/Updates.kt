@@ -52,6 +52,7 @@ sealed interface UpdateState {
 object Updates {
     private const val LATEST = "https://api.github.com/repos/Myagkov22/WhenThen/releases/latest"
     private const val PAUSE_MS = 6 * 60 * 60_000L
+    private const val WANTED_MS = 10 * 60_000L
 
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
@@ -62,10 +63,28 @@ object Updates {
     fun current(context: Context): Long =
         PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
 
-    /** Тиха перевірка при відкритті застосунку, не частіше ніж раз на 6 годин. */
+    /**
+     * Тиха перевірка при відкритті застосунку, не частіше ніж раз на 6 годин.
+     * Якщо нова версія вже чекає – щоразу, інакше її картка зникла б після перезапуску.
+     */
     fun checkSometimes(context: Context) {
         val passed = System.currentTimeMillis() - Store.updateCheckedAt
-        if (state is UpdateState.Idle && (passed < 0 || passed > PAUSE_MS)) check(context, silent = true)
+        val waiting = Store.updateLatest > current(context)
+        if (state is UpdateState.Idle && (waiting || passed < 0 || passed > PAUSE_MS)) check(context, silent = true)
+    }
+
+    /**
+     * Повернулися з налаштувань, де дозволили встановлення: продовжуємо самі.
+     * Android при цьому часто перезапускає застосунок, тож у пам'яті нічого не лишилося.
+     */
+    fun continueInstall(context: Context) {
+        val asked = Store.updateWanted
+        if (asked == 0L || !context.packageManager.canRequestPackageInstalls()) return
+        Store.updateWanted = 0
+        if (System.currentTimeMillis() - asked !in 0..WANTED_MS) return
+        val ready = state
+        if (ready is UpdateState.Available) install(context, ready.release)
+        else check(context, silent = true) { release -> if (release != null) install(context, release) }
     }
 
     fun check(context: Context, silent: Boolean = false, onDone: (Release?) -> Unit = {}) {
@@ -88,7 +107,10 @@ object Updates {
                     release.code > current(app) -> UpdateState.Available(release)
                     else -> UpdateState.Latest
                 }
-                if (release != null) Store.updateCheckedAt = System.currentTimeMillis()
+                if (release != null) {
+                    Store.updateCheckedAt = System.currentTimeMillis()
+                    Store.updateLatest = release.code
+                }
                 onDone((state as? UpdateState.Available)?.release)
             }
         }
