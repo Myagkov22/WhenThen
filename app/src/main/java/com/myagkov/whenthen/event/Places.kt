@@ -9,15 +9,21 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
 import com.google.android.gms.location.GeofencingRequest
+import com.google.android.gms.location.LocationCallback
+import com.google.android.gms.location.LocationRequest
+import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
-import com.myagkov.whenthen.data.ParkedCar
 import com.myagkov.whenthen.data.Place
+import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 
@@ -101,6 +107,81 @@ object Locations {
         context, Manifest.permission.ACCESS_FINE_LOCATION
     ) == PackageManager.PERMISSION_GRANTED
 
+    fun allowedInBackground(context: Context): Boolean = allowed(context) &&
+        (Build.VERSION.SDK_INT < 29 || ContextCompat.checkSelfPermission(
+            context, Manifest.permission.ACCESS_BACKGROUND_LOCATION
+        ) == PackageManager.PERMISSION_GRANTED)
+
+    /**
+     * Перша відповідь часто приходить від Wi-Fi чи вишок і помиляється на сотні метрів.
+     * Тому до [limitMs] збираємо виміри, показуємо кожен кращий у [onBetter] і
+     * закінчуємо, щойно точності досить. [walking] – людина відходить від машини,
+     * тож пізні виміри трохи гірші за ранні. Повертає дію, яка перериває пошук.
+     */
+    @SuppressLint("MissingPermission")
+    fun precise(
+        context: Context,
+        limitMs: Long,
+        walking: Boolean = false,
+        onBetter: (Location) -> Unit = {},
+        onDone: (Location?) -> Unit,
+    ): () -> Unit {
+        if (!allowed(context)) {
+            onDone(null)
+            return {}
+        }
+        val client = LocationServices.getFusedLocationProviderClient(context)
+        val handler = Handler(Looper.getMainLooper())
+        val started = SystemClock.elapsedRealtimeNanos()
+        var best: Location? = null
+        var score = Float.MAX_VALUE
+        var running = true
+        lateinit var callback: LocationCallback
+
+        fun stop() {
+            running = false
+            client.removeLocationUpdates(callback)
+            handler.removeCallbacksAndMessages(null)
+        }
+
+        fun finish() {
+            if (!running) return
+            stop()
+            val found = best
+            if (found != null) return onDone(found)
+            client.lastLocation.addOnCompleteListener { last ->
+                val known = if (last.isSuccessful) last.result else null
+                onDone(known?.takeIf { System.currentTimeMillis() - it.time < FRESH_MS })
+            }
+        }
+
+        callback = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                if (!running) return
+                result.locations.forEach { fix ->
+                    val age = (fix.elapsedRealtimeNanos - started) / 1e9f
+                    // Збережений раніше вимір може бути з дороги.
+                    if (age < -10 || !fix.hasAccuracy()) return@forEach
+                    val next = RuleLogic.fixScore(fix.accuracy, if (walking) age.coerceAtLeast(0f) else 0f)
+                    if (next < score) {
+                        score = next
+                        best = fix
+                        onBetter(fix)
+                    }
+                }
+                if ((best?.accuracy ?: Float.MAX_VALUE) <= RuleLogic.GOOD_METERS) finish()
+            }
+        }
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_000)
+            .setMinUpdateIntervalMillis(500)
+            .setWaitForAccurateLocation(false)
+            .build()
+        client.requestLocationUpdates(request, callback, Looper.getMainLooper())
+            .addOnFailureListener { finish() }
+        handler.postDelayed({ finish() }, limitMs)
+        return { if (running) stop() }
+    }
+
     /** Поточне місце або останнє відоме, якщо воно не старше 10 хвилин (наприклад, підземний паркінг). */
     @SuppressLint("MissingPermission")
     fun now(context: Context, onResult: (Location?) -> Unit) {
@@ -121,27 +202,6 @@ object Locations {
                     onResult(known?.takeIf { System.currentTimeMillis() - it.time < FRESH_MS })
                 }
             }
-        }
-    }
-}
-
-/** Запам'ятовує, де машина, коли від неї від'єднався Bluetooth. */
-object Parking {
-    fun isCar(address: String): Boolean = Store.cars.any { it.address == address }
-
-    fun capture(context: Context, address: String, onDone: () -> Unit) {
-        val name = Store.cars.firstOrNull { it.address == address }?.name.orEmpty()
-        Locations.now(context) { place ->
-            if (place != null) {
-                Store.updateParked(
-                    address,
-                    ParkedCar(place.latitude, place.longitude, place.accuracy.toInt(), System.currentTimeMillis())
-                )
-                Store.addSystemLog(name, "місце машини збережено, точність ${place.accuracy.toInt()} м")
-            } else {
-                Store.addSystemLog(name, "місце машини не визначено: немає геолокації або дозволу")
-            }
-            onDone()
         }
     }
 }

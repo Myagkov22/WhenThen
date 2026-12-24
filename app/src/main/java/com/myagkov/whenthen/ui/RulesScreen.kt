@@ -44,6 +44,7 @@ import com.myagkov.whenthen.Screen
 import com.myagkov.whenthen.data.Car
 import com.myagkov.whenthen.data.LogEntry
 import com.myagkov.whenthen.data.Rule
+import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
@@ -211,7 +212,8 @@ private fun ParkingCard(nav: Nav, car: Car) {
             Column(Modifier.weight(1f)) {
                 Text(car.name, style = MaterialTheme.typography.titleMedium)
                 Hint(
-                    if (parked != null) "Припарковано ${parkedAt(parked.time)} · показати на карті"
+                    if (parked != null) "Припарковано ${parkedAt(parked.time)} · " +
+                        if (parked.accuracy > RuleLogic.ROUGH_METERS) "приблизно, ±${parked.accuracy} м" else "показати на карті"
                     else "Місце збережеться, коли машина від’єднається"
                 )
             }

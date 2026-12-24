@@ -28,6 +28,7 @@ object Notifier {
     private const val QUIET = "reminders_quiet"
     private const val MONITOR = "monitor"
     const val MONITOR_ID = 2_000_000
+    const val PARKING_ID = 2_000_001
     private const val UPDATE_ID = 3_000_000
     private const val TEST_ID = 1_000_000
     private const val SNOOZE_MS = 5 * 60_000L
@@ -42,7 +43,7 @@ object Notifier {
             NotificationChannel(QUIET, "Нагадування без звуку", NotificationManager.IMPORTANCE_LOW)
         )
         manager.createNotificationChannel(
-            NotificationChannel(MONITOR, "Стеження за Wi-Fi", NotificationManager.IMPORTANCE_MIN)
+            NotificationChannel(MONITOR, "Стеження за Wi-Fi та паркуванням", NotificationManager.IMPORTANCE_MIN)
         )
     }
 
@@ -74,6 +75,15 @@ object Notifier {
                     context, MONITOR_ID, monitorSettings(context), PendingIntent.FLAG_IMMUTABLE
                 )
             )
+            .build()
+
+    /** Видно лише кілька секунд, поки визначаємо місце машини. */
+    fun parking(context: Context): Notification =
+        NotificationCompat.Builder(context, MONITOR)
+            .setSmallIcon(R.drawable.ic_car)
+            .setContentTitle("Запам’ятовую, де машина")
+            .setPriority(NotificationCompat.PRIORITY_MIN)
+            .setShowWhen(false)
             .build()
 
     fun allowed(context: Context): Boolean =

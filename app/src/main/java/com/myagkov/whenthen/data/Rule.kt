@@ -145,6 +145,22 @@ object RuleLogic {
         (if (count == 1) "в " else "у ") + count +
             if (count % 10 == 1 && count % 100 != 11) " правилі" else " правилах"
 
+    /** Точність, з якою пошук місця можна закінчувати, і точність, яку вважаємо приблизною. */
+    const val GOOD_METERS = 15
+    const val ROUGH_METERS = 50
+
+    /** Оцінка виміру: менше – краще. [steps] – скільки метрів людина могла відійти від машини. */
+    fun fixScore(accuracy: Float, steps: Float): Float = accuracy + steps
+
+    /**
+     * Машина на мить перепідключилася на тому самому місці, а новий вимір гірший:
+     * лишаємо попередню точку. Після справжньої поїздки минає більше ніж 10 хвилин
+     * або точки розходяться далі за похибку.
+     */
+    fun keepParked(old: ParkedCar, new: ParkedCar, meters: Float): Boolean =
+        new.time - old.time in 0..COOLDOWN_MS && old.accuracy <= new.accuracy &&
+            meters <= old.accuracy + new.accuracy && new.accuracy <= 200
+
     /** Чи треба зараз стежити за мережею або місцем заради цього правила. */
     fun isWatched(rule: Rule, quiet: QuietHours, now: LocalDateTime): Boolean =
         rule.enabled && rule.source != Source.BLUETOOTH &&
