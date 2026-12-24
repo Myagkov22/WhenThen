@@ -22,10 +22,12 @@ import com.google.android.gms.location.LocationRequest
 import com.google.android.gms.location.LocationResult
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
+import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.Place
 import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.tr
 
 /** Зони на карті. Стежить система, тому GPS постійно не працює. */
 object Geofences {
@@ -65,7 +67,7 @@ object Geofences {
             client.addGeofences(request, intent(context))
                 .addOnSuccessListener { Store.updateFences(Store.fences + fresh.keys) }
                 .addOnFailureListener {
-                    Store.addSystemLog("Місця", "Android не прийняв зону: ${it.message}")
+                    Store.addSystemLog(tr(R.string.log_places), tr(R.string.log_zone_rejected, it.message.orEmpty()))
                 }
         }
     }
@@ -89,7 +91,7 @@ class GeofenceReceiver : BroadcastReceiver() {
         if (event.hasError()) {
             // Найчастіше – вимкнули геолокацію. Зони треба буде додати знову.
             Store.updateFences(emptySet())
-            Store.addSystemLog("Місця", "стеження зупинено: геолокація недоступна")
+            Store.addSystemLog(tr(R.string.log_places), tr(R.string.log_places_stopped))
             return
         }
         val ids = event.triggeringGeofences.orEmpty().mapNotNull { Geofences.placeId(it.requestId) }.distinct()

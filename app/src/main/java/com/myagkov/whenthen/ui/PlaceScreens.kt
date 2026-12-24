@@ -44,16 +44,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Nav
-import com.myagkov.whenthen.Screen
 import com.myagkov.whenthen.R
+import com.myagkov.whenthen.Screen
 import com.myagkov.whenthen.data.Place
 import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.dateTimeText
+import com.myagkov.whenthen.distanceText
+import com.myagkov.whenthen.errorText
 import com.myagkov.whenthen.event.Locations
 import com.myagkov.whenthen.event.Triggers
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.myagkov.whenthen.tr
+import com.myagkov.whenthen.trCount
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.log2
@@ -100,9 +102,9 @@ fun PlaceScreen(nav: Nav) {
 
     askSave?.let { place ->
         Confirm(
-            title = "Змінити місце?",
-            text = "Воно зміниться всюди, де використовується: ${ruleNames(old.id)}.",
-            yes = "Змінити",
+            title = tr(R.string.change_place_q),
+            text = tr(R.string.change_place_text, ruleNames(old.id)),
+            yes = tr(R.string.change),
             onYes = {
                 askSave = null
                 save(place)
@@ -113,15 +115,15 @@ fun PlaceScreen(nav: Nav) {
     if (askDelete && Store.rulesAt(old.id).isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { askDelete = false },
-            title = { Text("Місце використовується") },
-            text = { Text("Спершу приберіть його з правил: ${ruleNames(old.id)}. Інакше вони перестануть працювати.") },
-            confirmButton = { TextButton(onClick = { askDelete = false }) { Text("Зрозуміло") } },
+            title = { Text(tr(R.string.place_used)) },
+            text = { Text(tr(R.string.place_used_text, ruleNames(old.id))) },
+            confirmButton = { TextButton(onClick = { askDelete = false }) { Text(tr(R.string.got_it)) } },
         )
     } else if (askDelete) {
         Confirm(
-            title = "Видалити місце?",
-            text = "«${old.name}» зникне зі списку.",
-            yes = "Видалити",
+            title = tr(R.string.delete_place_q),
+            text = tr(R.string.delete_place_text, old.name),
+            yes = tr(R.string.delete),
             onYes = {
                 askDelete = false
                 Store.deletePlace(old.id)
@@ -138,6 +140,7 @@ fun PlaceScreen(nav: Nav) {
             val here = Spot(found.latitude, found.longitude)
             look = Look(here, zoomFor(here, radius))
         }
+        if (!done) stopSearch = stop
     }
 
     fun findMe() {
@@ -154,7 +157,7 @@ fun PlaceScreen(nav: Nav) {
             if (found != null) {
                 put(found)
             } else {
-                Toast.makeText(context, "Не вдалося визначити місце. Перевірте геолокацію.", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.location_failed), Toast.LENGTH_LONG).show()
             }
         }
         if (!done) stopSearch = stop
@@ -163,12 +166,12 @@ fun PlaceScreen(nav: Nav) {
     LaunchedEffect(nav.resumed) { if (point == null && Locations.allowed(context)) showAround() }
 
     Page(
-        title = if (isNew) "Нове місце" else "Місце",
+        title = if (isNew) tr(R.string.new_place) else tr(R.string.place),
         onBack = { nav.back() },
         actions = {
             if (!isNew) {
                 IconButton(onClick = { askDelete = true }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Видалити місце")
+                    Icon(Icons.Filled.Delete, contentDescription = tr(R.string.delete_place))
                 }
             }
         },
@@ -187,19 +190,19 @@ fun PlaceScreen(nav: Nav) {
             ) {
                 LocationAccess(nav)
                 if (point == null) {
-                    Hint("Торкніться місця на карті або натисніть «Я тут».")
+                    Hint(tr(R.string.tap_map))
                 } else {
                     error?.let {
                         Hint(
                             when {
-                                searching -> "Уточнюю місце… зараз ±$it м"
+                                searching -> tr(R.string.refining, errorText(it))
                                 it > RuleLogic.ROUGH_METERS ->
-                                    "Точність лише ±$it м. Торкніться потрібної точки на карті, щоб поправити."
-                                else -> "Точність ±$it м"
+                                    tr(R.string.accuracy_rough, errorText(it))
+                                else -> tr(R.string.accuracy, errorText(it))
                             }
                         )
                     }
-                    Text("Радіус: ${RuleLogic.radiusText(radius)}", style = MaterialTheme.typography.bodyLarge)
+                    Text(tr(R.string.radius, distanceText(radius)), style = MaterialTheme.typography.bodyLarge)
                     Slider(
                         value = RuleLogic.radiusIndex(radius).toFloat(),
                         onValueChange = { position ->
@@ -213,13 +216,13 @@ fun PlaceScreen(nav: Nav) {
                         valueRange = 0f..RuleLogic.RADII.lastIndex.toFloat(),
                     )
                     if (radius < 100) {
-                        Hint("Менше 100 м ненадійно: похибка геолокації може бути більшою за саму зону.")
+                        Hint(tr(R.string.radius_small, distanceText(100)))
                     }
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        label = { Text("Назва місця") },
-                        placeholder = { Text("Дача") },
+                        label = { Text(tr(R.string.place_name)) },
+                        placeholder = { Text(tr(R.string.place_example)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -229,12 +232,12 @@ fun PlaceScreen(nav: Nav) {
                         onClick = { findMe() },
                         enabled = !searching,
                         modifier = Modifier.weight(1f),
-                    ) { Text(if (searching) "Шукаю…" else "Я тут") }
+                    ) { Text(if (searching) tr(R.string.searching) else tr(R.string.im_here)) }
                     Button(
                         onClick = {
                             point?.let {
                                 val place = Place(
-                                    old.id, name.trim().ifEmpty { "Місце ${Store.places.size + 1}" },
+                                    old.id, name.trim().ifEmpty { tr(R.string.place_number, (Store.places.size + 1).toString()) },
                                     it.lat, it.lon, radius,
                                 )
                                 // Про правило, яке редагуємо зараз, не перепитуємо.
@@ -244,7 +247,7 @@ fun PlaceScreen(nav: Nav) {
                         },
                         enabled = point != null,
                         modifier = Modifier.weight(1f),
-                    ) { Text("Готово") }
+                    ) { Text(tr(R.string.done)) }
                 }
             }
         }
@@ -258,7 +261,7 @@ private fun ruleNames(placeId: Int): String =
 @Composable
 fun PlacesScreen(nav: Nav) {
     Page(
-        title = "Мої місця",
+        title = tr(R.string.my_places),
         onBack = { nav.back() },
         bottom = {
             Button(
@@ -268,7 +271,7 @@ fun PlacesScreen(nav: Nav) {
                 },
                 enabled = nav.picked.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
-            ) { Text(if (nav.picked.size > 1) "Готово: ${nav.picked.size}" else "Готово") }
+            ) { Text(if (nav.picked.size > 1) tr(R.string.done_count, nav.picked.size.toString()) else tr(R.string.done)) }
         },
     ) { padding ->
         LazyColumn(
@@ -277,7 +280,7 @@ fun PlacesScreen(nav: Nav) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { LocationAccess(nav) }
-            item { Hint("Можна вибрати кілька: спрацює будь-яке з них.") }
+            item { Hint(tr(R.string.places_hint)) }
             items(Store.places, key = { it.id }) { place ->
                 val selected = place.id in nav.picked
                 val used = Store.rulesAt(place.id).size
@@ -294,14 +297,14 @@ fun PlacesScreen(nav: Nav) {
                         Column(Modifier.weight(1f).padding(start = 14.dp)) {
                             Text(place.name, style = MaterialTheme.typography.bodyLarge)
                             Hint(
-                                RuleLogic.radiusText(place.radius) +
-                                    if (used > 0) " · ${RuleLogic.inRules(used)}" else ""
+                                distanceText(place.radius) +
+                                    if (used > 0) " · " + trCount(R.plurals.in_rules, used) else ""
                             )
                         }
                         IconButton(onClick = { nav.editPlace(place) }) {
                             Icon(
                                 Icons.Filled.Edit,
-                                contentDescription = "Змінити «${place.name}»",
+                                contentDescription = tr(R.string.edit_named, place.name),
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
@@ -313,14 +316,11 @@ fun PlacesScreen(nav: Nav) {
                 OutlinedButton(
                     onClick = { nav.editPlace(Place()) },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Нове місце на карті") }
+                ) { Text(tr(R.string.new_place_on_map)) }
             }
         }
     }
 }
-
-fun parkedAt(time: Long): String =
-    SimpleDateFormat("dd.MM 'о' HH:mm", Locale.getDefault()).format(Date(time))
 
 @Composable
 fun ParkingScreen(nav: Nav) {
@@ -328,7 +328,7 @@ fun ParkingScreen(nav: Nav) {
     val owner = Store.cars.firstOrNull { it.address == nav.car }
     val car = owner?.parked
     Page(
-        title = "Де машина",
+        title = tr(R.string.where_car),
         onBack = { nav.back() },
         actions = {
             if (car != null) {
@@ -337,12 +337,12 @@ fun ParkingScreen(nav: Nav) {
                         Store.updateParked(nav.car, null)
                         nav.screen = Screen.RULES
                     }
-                ) { Text("Забути") }
+                ) { Text(tr(R.string.forget)) }
             }
         },
     ) { padding ->
         if (car == null) {
-            Hint("Місце ще не збережено.", Modifier.padding(padding).padding(16.dp))
+            Hint(tr(R.string.spot_not_saved), Modifier.padding(padding).padding(16.dp))
             return@Page
         }
         val spot = Spot(car.lat, car.lon)
@@ -351,20 +351,20 @@ fun ParkingScreen(nav: Nav) {
             MapCanvas(look, spot, car.accuracy.coerceAtLeast(5), Modifier.fillMaxWidth().weight(1f))
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(owner.name, style = MaterialTheme.typography.titleMedium)
-                Hint("Припарковано ${parkedAt(car.time)}. Коло показує похибку: близько ${car.accuracy} м.")
+                Hint(tr(R.string.parked_detail, dateTimeText(car.time), distanceText(car.accuracy)))
                 if (car.accuracy > RuleLogic.ROUGH_METERS) {
-                    Hint("Місце приблизне: супутники було погано видно, наприклад на підземному паркінгу.")
+                    Hint(tr(R.string.parked_rough))
                 }
                 Button(
                     onClick = {
                         val at = "${car.lat},${car.lon}"
                         val uri = Uri.parse("geo:$at?q=$at(${Uri.encode(owner.name)})")
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }.onFailure {
-                            Toast.makeText(context, "Немає застосунку з картами", Toast.LENGTH_LONG).show()
+                            Toast.makeText(context, tr(R.string.no_maps), Toast.LENGTH_LONG).show()
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Відкрити в картах") }
+                ) { Text(tr(R.string.open_in_maps)) }
             }
         }
     }

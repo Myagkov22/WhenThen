@@ -4,7 +4,9 @@ import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
+import android.text.format.DateFormat
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -50,15 +52,17 @@ import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Nav
 import com.myagkov.whenthen.R
 import com.myagkov.whenthen.Screen
+import com.myagkov.whenthen.clockText
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
+import com.myagkov.whenthen.distanceText
 import com.myagkov.whenthen.event.Notifier
 import com.myagkov.whenthen.event.Triggers
-
-private val DAYS = listOf("Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Нд")
+import com.myagkov.whenthen.tr
+import com.myagkov.whenthen.weekDays
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -94,15 +98,15 @@ fun EditScreen(nav: Nav) {
     fun toast(text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
 
     Page(
-        title = if (isNew) "Нове правило" else "Правило",
+        title = if (isNew) tr(R.string.new_rule) else tr(R.string.rule),
         onBack = { nav.back() },
         actions = {
             if (!isNew) {
                 IconButton(onClick = { nav.clone(rule) }) {
-                    Icon(painterResource(R.drawable.ic_copy), contentDescription = "Клонувати правило")
+                    Icon(painterResource(R.drawable.ic_copy), contentDescription = tr(R.string.clone_rule))
                 }
                 IconButton(onClick = { askDelete = true }) {
-                    Icon(Icons.Filled.Delete, contentDescription = "Видалити правило")
+                    Icon(Icons.Filled.Delete, contentDescription = tr(R.string.delete_rule))
                 }
             }
         },
@@ -114,19 +118,19 @@ fun EditScreen(nav: Nav) {
                 OutlinedButton(
                     onClick = {
                         if (!Notifier.show(context, named(rule), test = true)) {
-                            toast("Сповіщення заборонені. Дозвольте їх у налаштуваннях.")
+                            toast(tr(R.string.toast_blocked))
                         } else if (rule.sound && Notifier.quietNow()) {
-                            toast("Зараз тихі години, тому пуш прийшов без звуку")
+                            toast(tr(R.string.toast_quiet))
                         }
                     },
                     modifier = Modifier.weight(1f),
-                ) { Text("Перевірити") }
+                ) { Text(tr(R.string.test)) }
                 Button(
                     onClick = {
                         when {
-                            !rule.hasSource -> toast(if (place) "Виберіть місце" else if (wifi) "Виберіть мережу" else "Виберіть пристрій")
-                            !rule.hasPush && rule.appPackage.isEmpty() -> toast("Напишіть текст нагадування або виберіть застосунок")
-                            rule.window && rule.days.isEmpty() -> toast("Виберіть хоча б один день")
+                            !rule.hasSource -> toast(if (place) tr(R.string.choose_place) else if (wifi) tr(R.string.choose_network) else tr(R.string.choose_device))
+                            !rule.hasPush && rule.appPackage.isEmpty() -> toast(tr(R.string.toast_no_action))
+                            rule.window && rule.days.isEmpty() -> toast(tr(R.string.toast_no_day))
                             else -> {
                                 if (!isNew) {
                                     // Старе сповіщення могло лишитися від попередніх налаштувань.
@@ -141,7 +145,7 @@ fun EditScreen(nav: Nav) {
                         }
                     },
                     modifier = Modifier.weight(1f),
-                ) { Text("Зберегти") }
+                ) { Text(tr(R.string.save)) }
             }
         },
     ) { padding ->
@@ -157,18 +161,18 @@ fun EditScreen(nav: Nav) {
             OutlinedTextField(
                 value = rule.name,
                 onValueChange = { change(rule.copy(name = it)) },
-                label = { Text("Назва") },
-                placeholder = { Text("Сів у машину") },
+                label = { Text(tr(R.string.name)) },
+                placeholder = { Text(tr(R.string.name_example)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().focusRequester(nameFocus),
             )
 
-            SectionTitle("Коли")
+            SectionTitle(tr(R.string.section_when))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     Source.BLUETOOTH to "Bluetooth",
                     Source.WIFI to "Wi-Fi",
-                    Source.PLACE to "Місце на карті",
+                    Source.PLACE to tr(R.string.place_on_map),
                 ).forEach { (source, label) ->
                     Tile(label, sourceIcon(source), rule.source == source, Modifier.weight(1f)) {
                         if (rule.source != source) {
@@ -198,18 +202,18 @@ fun EditScreen(nav: Nav) {
                     RoundIcon(sourceIcon(rule.source), active = rule.hasSource)
                     Column {
                         Text(
-                            Store.sourceName(rule).ifEmpty { if (place) "Вибрати місце" else if (wifi) "Вибрати мережу" else "Вибрати пристрій" },
+                            Store.sourceName(rule).ifEmpty { if (place) tr(R.string.choose_place) else if (wifi) tr(R.string.choose_network) else tr(R.string.choose_device) },
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Hint(
                             when {
-                                place && rule.places.size > 1 -> "Спрацює будь-яке з них"
+                                place && rule.places.size > 1 -> tr(R.string.any_place)
                                 place && rule.hasSource ->
-                                    "Радіус ${RuleLogic.radiusText(Store.place(rule.places.first())?.radius ?: 0)}"
-                                place -> "Одне або кілька, зі списку чи на карті"
-                                wifi -> "Одна або кілька мереж Wi-Fi"
-                                rule.address.isEmpty() -> "Один або кілька зі списку телефона"
-                                rule.devices.size > 1 -> "Спрацює будь-який із них"
+                                    tr(R.string.radius, distanceText(Store.place(rule.places.first())?.radius ?: 0))
+                                place -> tr(R.string.place_source_hint)
+                                wifi -> tr(R.string.network_source_hint)
+                                rule.address.isEmpty() -> tr(R.string.device_source_hint)
+                                rule.devices.size > 1 -> tr(R.string.any_device)
                                 else -> rule.address
                             }
                         )
@@ -218,32 +222,32 @@ fun EditScreen(nav: Nav) {
             }
 
             if (wifi && rule.trigger == Trigger.DISCONNECT) {
-                Hint("Спрацює, якщо мережі немає 2 хвилини поспіль. Короткі обриви не рахуються.")
+                Hint(tr(R.string.wifi_leave_hint))
             }
 
             if (place) {
-                Hint("Android помічає вхід або вихід за кілька хвилин, а не миттєво. Так він береже батарею.")
+                Hint(tr(R.string.place_delay_hint))
             }
 
-            SectionTitle("Пуш-сповіщення")
+            SectionTitle(tr(R.string.section_push))
             OutlinedTextField(
                 value = rule.title,
                 onValueChange = { change(rule.copy(title = it)) },
-                label = { Text("Заголовок") },
-                placeholder = { Text("Як назва правила") },
+                label = { Text(tr(R.string.push_title)) },
+                placeholder = { Text(tr(R.string.push_title_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
                 value = rule.text,
                 onValueChange = { change(rule.copy(text = it)) },
-                label = { Text("Текст") },
-                placeholder = { Text("Взяв перепустку й ключі?") },
+                label = { Text(tr(R.string.push_text)) },
+                placeholder = { Text(tr(R.string.push_text_example)) },
                 minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(if (place) "{місце}" else if (wifi) "{мережа}" else "{пристрій}", "{час}").forEach { mark ->
+                listOf(if (place) tr(R.string.mark_place) else if (wifi) tr(R.string.mark_network) else tr(R.string.mark_device), tr(R.string.mark_time)).forEach { mark ->
                     AssistChip(
                         onClick = {
                             val gap = if (rule.text.isEmpty() || rule.text.endsWith(" ")) "" else " "
@@ -253,41 +257,41 @@ fun EditScreen(nav: Nav) {
                     )
                 }
             }
-            SwitchRow("Зі звуком і вібрацією", null, rule.sound) { change(rule.copy(sound = it)) }
+            SwitchRow(tr(R.string.with_sound), null, rule.sound) { change(rule.copy(sound = it)) }
             SwitchRow(
-                "Повторювати до «Готово»",
-                "Якщо змахнути, пуш з’явиться знову, але без звуку",
+                tr(R.string.repeat),
+                tr(R.string.repeat_hint),
                 rule.repeatUntilDone,
             ) { change(rule.copy(repeatUntilDone = it)) }
 
-            SectionTitle("Відкрити застосунок")
+            SectionTitle(tr(R.string.section_app))
             Panel(Modifier.clickable { nav.screen = Screen.APP }) {
                 Row(
                     Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 8.dp).heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        rule.appLabel.ifEmpty { "Вибрати, наприклад навігатор" },
+                        rule.appLabel.ifEmpty { tr(R.string.choose_app) },
                         Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyLarge,
                     )
                     if (rule.appPackage.isNotEmpty()) {
                         TextButton(
                             onClick = { change(rule.copy(appPackage = "", appLabel = "", autoOpen = false)) }
-                        ) { Text("Прибрати") }
+                        ) { Text(tr(R.string.remove)) }
                     }
                 }
             }
             if (rule.appPackage.isNotEmpty()) {
                 SwitchRow(
-                    "Відкривати самому",
-                    if (rule.autoOpen) "Працює, коли екран увімкнено й телефон розблоковано"
-                    else "Зараз у пуші буде кнопка «Відкрити»",
+                    tr(R.string.auto_open),
+                    if (rule.autoOpen) tr(R.string.auto_open_on)
+                    else tr(R.string.auto_open_off),
                     rule.autoOpen,
                 ) { change(rule.copy(autoOpen = it)) }
                 val overlay = remember(nav.resumed) { Settings.canDrawOverlays(context) }
                 if (rule.autoOpen && !overlay) {
-                    Hint("Потрібен дозвіл «Показ поверх інших застосунків». Без нього Android не дає відкривати застосунки з фону.")
+                    Hint(tr(R.string.overlay_needed))
                     OutlinedButton(
                         onClick = {
                             context.startActivity(
@@ -297,33 +301,32 @@ fun EditScreen(nav: Nav) {
                                 )
                             )
                         }
-                    ) { Text("Дати дозвіл") }
+                    ) { Text(tr(R.string.give_permission)) }
                 }
             }
 
-            SectionTitle("Додатково")
+            SectionTitle(tr(R.string.section_more))
             SwitchRow(
-                "Лише один раз",
-                "Правило спрацює і саме вимкнеться",
+                tr(R.string.once),
+                tr(R.string.once_hint),
                 rule.once,
             ) { change(rule.copy(once = it)) }
             SwitchRow(
-                "Не частіше ніж раз на 10 хвилин",
-                if (wifi || place) "Щоб не нагадувати повторно, якщо вийшли ненадовго" else "Машина може перепідключатися на світлофорі",
+                tr(R.string.cooldown),
+                if (wifi || place) tr(R.string.cooldown_place) else tr(R.string.cooldown_device),
                 rule.cooldown,
             ) { change(rule.copy(cooldown = it)) }
-            SwitchRow("Лише у вибраний час", null, rule.window) {
+            SwitchRow(tr(R.string.window), null, rule.window) {
                 change(rule.copy(window = it))
                 if (it) showWindow++
             }
             if (rule.window) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TimeButton("З", rule.fromMinute, Modifier.weight(1f)) { change(nav.draft.copy(fromMinute = it)) }
-                    TimeButton("До", rule.toMinute, Modifier.weight(1f)) { change(nav.draft.copy(toMinute = it)) }
+                    TimeButton(R.string.from, rule.fromMinute, Modifier.weight(1f)) { change(nav.draft.copy(fromMinute = it)) }
+                    TimeButton(R.string.to, rule.toMinute, Modifier.weight(1f)) { change(nav.draft.copy(toMinute = it)) }
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    DAYS.forEachIndexed { index, label ->
-                        val day = index + 1
+                    weekDays().forEach { (day, label) ->
                         FilterChip(
                             selected = day in rule.days,
                             onClick = {
@@ -339,9 +342,9 @@ fun EditScreen(nav: Nav) {
 
     if (askDelete) {
         Confirm(
-            title = "Видалити правило?",
-            text = "Правило «${rule.name}» зникне назавжди.",
-            yes = "Видалити",
+            title = tr(R.string.delete_rule_q),
+            text = tr(R.string.delete_rule_text, rule.name),
+            yes = tr(R.string.delete),
             onYes = {
                 Notifier.cancel(context, rule.id)
                 Store.delete(rule.id)
@@ -353,9 +356,9 @@ fun EditScreen(nav: Nav) {
     }
     if (nav.askDiscard) {
         Confirm(
-            title = "Вийти без збереження?",
-            text = "Зміни в правилі буде втрачено.",
-            yes = "Вийти",
+            title = tr(R.string.leave_q),
+            text = tr(R.string.leave_text),
+            yes = tr(R.string.leave),
             onYes = {
                 nav.askDiscard = false
                 nav.screen = Screen.RULES
@@ -366,19 +369,19 @@ fun EditScreen(nav: Nav) {
 }
 
 private fun named(rule: Rule): Rule =
-    if (rule.name.isBlank()) rule.copy(name = Store.sourceName(rule).ifBlank { "Нове правило" }) else rule
+    if (rule.name.isBlank()) rule.copy(name = Store.sourceName(rule).ifBlank { tr(R.string.new_rule) }) else rule
 
 @Composable
-fun TimeButton(label: String, minutes: Int, modifier: Modifier, onPick: (Int) -> Unit) {
+fun TimeButton(@StringRes label: Int, minutes: Int, modifier: Modifier, onPick: (Int) -> Unit) {
     val context = LocalContext.current
     OutlinedButton(
         onClick = {
             TimePickerDialog(
-                context, { _, hour, minute -> onPick(hour * 60 + minute) }, minutes / 60, minutes % 60, true
+                context, { _, hour, minute -> onPick(hour * 60 + minute) }, minutes / 60, minutes % 60, DateFormat.is24HourFormat(context)
             ).show()
         },
         modifier = modifier,
-    ) { Text("$label ${RuleLogic.clock(minutes)}") }
+    ) { Text(tr(label, clockText(minutes))) }
 }
 
 @Composable
@@ -388,6 +391,6 @@ fun Confirm(title: String, text: String, yes: String, onYes: () -> Unit, onNo: (
         title = { Text(title) },
         text = { Text(text) },
         confirmButton = { TextButton(onClick = onYes) { Text(yes) } },
-        dismissButton = { TextButton(onClick = onNo) { Text("Скасувати") } },
+        dismissButton = { TextButton(onClick = onNo) { Text(tr(R.string.cancel)) } },
     )
 }

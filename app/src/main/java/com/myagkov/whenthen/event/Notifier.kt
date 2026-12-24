@@ -17,10 +17,9 @@ import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Store
-import java.text.SimpleDateFormat
+import com.myagkov.whenthen.timeText
+import com.myagkov.whenthen.tr
 import java.time.LocalTime
-import java.util.Date
-import java.util.Locale
 
 object Notifier {
     const val EXTRA_RULE = "rule"
@@ -36,14 +35,14 @@ object Notifier {
     fun createChannels(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(LOUD, "Нагадування", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(LOUD, tr(R.string.channel_loud), NotificationManager.IMPORTANCE_HIGH)
                 .apply { enableVibration(true) }
         )
         manager.createNotificationChannel(
-            NotificationChannel(QUIET, "Нагадування без звуку", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(QUIET, tr(R.string.channel_quiet), NotificationManager.IMPORTANCE_LOW)
         )
         manager.createNotificationChannel(
-            NotificationChannel(MONITOR, "Стеження за Wi-Fi та паркуванням", NotificationManager.IMPORTANCE_MIN)
+            NotificationChannel(MONITOR, tr(R.string.channel_monitor), NotificationManager.IMPORTANCE_MIN)
         )
     }
 
@@ -65,8 +64,8 @@ object Notifier {
     fun monitor(context: Context): Notification =
         NotificationCompat.Builder(context, MONITOR)
             .setSmallIcon(R.drawable.ic_wifi)
-            .setContentTitle("Стежу за Wi-Fi")
-            .setContentText("Торкніться, щоб сховати це сповіщення")
+            .setContentTitle(tr(R.string.monitor_title))
+            .setContentText(tr(R.string.monitor_text))
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setOngoing(true)
             .setShowWhen(false)
@@ -81,7 +80,7 @@ object Notifier {
     fun parking(context: Context): Notification =
         NotificationCompat.Builder(context, MONITOR)
             .setSmallIcon(R.drawable.ic_car)
-            .setContentTitle("Запам’ятовую, де машина")
+            .setContentTitle(tr(R.string.parking_title))
             .setPriority(NotificationCompat.PRIORITY_MIN)
             .setShowWhen(false)
             .build()
@@ -102,7 +101,7 @@ object Notifier {
         val id = if (test) TEST_ID else rule.id
         val fired = if (test) 0L else Store.firedAt(rule.id)
         val at = if (fired > 0) fired else System.currentTimeMillis()
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at))
+        val time = timeText(at)
         // Якщо пристроїв кілька, підставляємо той, що спрацював; для проби – перший.
         val source = Store.firedName(rule.id).takeIf { !test && it.isNotEmpty() }
             ?: Store.sourceName(rule).substringBefore(", ")
@@ -129,13 +128,13 @@ object Notifier {
                     val launch = PendingIntent.getActivity(
                         context, id, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
-                    addAction(0, "Відкрити ${rule.appLabel}", launch)
+                    addAction(0, tr(R.string.open_app, rule.appLabel), launch)
                 }
             }
-            .addAction(0, "Готово", action(context, ActionReceiver.DONE, id))
+            .addAction(0, tr(R.string.done), action(context, ActionReceiver.DONE, id))
         if (!test) {
             builder
-                .addAction(0, "Нагадати через 5 хв", action(context, ActionReceiver.SNOOZE, id))
+                .addAction(0, tr(R.string.snooze), action(context, ActionReceiver.SNOOZE, id))
                 .setDeleteIntent(action(context, ActionReceiver.SWIPED, id))
         }
         NotificationManagerCompat.from(context).notify(id, builder.build())
@@ -151,8 +150,8 @@ object Notifier {
         val notification = NotificationCompat.Builder(context, QUIET)
             .setSmallIcon(R.drawable.ic_bell)
             .setColor(0xFF00658E.toInt())
-            .setContentTitle("Є нова версія: ${release.title}")
-            .setContentText("Торкніться, щоб оновити")
+            .setContentTitle(tr(R.string.update_available, release.title))
+            .setContentText(tr(R.string.update_tap))
             .setContentIntent(open)
             .setAutoCancel(true)
             .build()

@@ -10,9 +10,12 @@ import android.os.IBinder
 import android.util.Log
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.ParkedCar
 import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Store
+import com.myagkov.whenthen.errorText
+import com.myagkov.whenthen.tr
 
 /** Запам'ятовує, де машина, коли від неї від'єднався Bluetooth. */
 object Parking {
@@ -43,11 +46,11 @@ object Parking {
                 if (!keep) Store.updateParked(address, new)
                 Store.addSystemLog(
                     name,
-                    if (keep) "машина на тому самому місці, лишаю точнішу точку"
-                    else "місце машини збережено, точність ±${new.accuracy} м",
+                    if (keep) tr(R.string.log_car_same)
+                    else tr(R.string.log_car_saved, errorText(new.accuracy)),
                 )
             } else {
-                Store.addSystemLog(name, "місце машини не визначено: немає геолокації або дозволу")
+                Store.addSystemLog(name, tr(R.string.log_car_unknown))
             }
             onDone()
         }

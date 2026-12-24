@@ -20,6 +20,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.myagkov.whenthen.R
+import com.myagkov.whenthen.tr
 
 data class Device(
     val address: String,
@@ -128,16 +129,16 @@ object Devices {
 
     private fun kind(type: BluetoothClass?): Pair<String, Int> = when (type?.deviceClass) {
         BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO,
-        BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE -> "Аудіо в машині" to R.drawable.ic_car
+        BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE -> tr(R.string.kind_car) to R.drawable.ic_car
         BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES,
-        BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET -> "Навушники" to R.drawable.ic_headphones
+        BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET -> tr(R.string.kind_headphones) to R.drawable.ic_headphones
         BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER,
         BluetoothClass.Device.AUDIO_VIDEO_PORTABLE_AUDIO,
-        BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO -> "Колонка" to R.drawable.ic_speaker
+        BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO -> tr(R.string.kind_speaker) to R.drawable.ic_speaker
         else -> if (type?.majorDeviceClass == BluetoothClass.Device.Major.WEARABLE) {
-            "Годинник" to R.drawable.ic_watch
+            tr(R.string.kind_watch) to R.drawable.ic_watch
         } else {
-            "Пристрій Bluetooth" to R.drawable.ic_bluetooth
+            tr(R.string.kind_other) to R.drawable.ic_bluetooth
         }
     }
 }

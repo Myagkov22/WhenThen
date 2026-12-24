@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Trigger
+import com.myagkov.whenthen.tr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,7 +64,7 @@ fun Page(
                 navigationIcon = {
                     if (onBack != null) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Назад")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = tr(R.string.back))
                         }
                     }
                 },
@@ -202,10 +203,10 @@ private fun eventIcon(source: Source, event: Trigger): Int {
 }
 
 fun eventText(source: Source, event: Trigger): String = when {
-    source == Source.PLACE && event == Trigger.CONNECT -> "Вхід"
-    source == Source.PLACE -> "Вихід"
-    event == Trigger.CONNECT -> "Підключено"
-    else -> "Відключено"
+    source == Source.PLACE && event == Trigger.CONNECT -> tr(R.string.event_arrive)
+    source == Source.PLACE -> tr(R.string.event_leave)
+    event == Trigger.CONNECT -> tr(R.string.event_connected)
+    else -> tr(R.string.event_disconnected)
 }
 
 @Composable

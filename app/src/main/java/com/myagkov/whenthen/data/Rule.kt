@@ -58,8 +58,8 @@ data class Rule(
     val autoOpen: Boolean = false,
 ) {
     /** Копія для протилежної події: «підключився» → «відключився». */
-    fun opposite(): Rule =
-        copy(id = 0, name = "$name (копія)", trigger = trigger.opposite(), enabled = true)
+    fun opposite(copyName: String): Rule =
+        copy(id = 0, name = copyName, trigger = trigger.opposite(), enabled = true)
 
     /** Чи вибрано, на що реагувати. */
     val hasSource: Boolean get() = if (source == Source.PLACE) places.isNotEmpty() else address.isNotEmpty()
@@ -130,20 +130,25 @@ object RuleLogic {
     fun radiusIndex(radius: Int): Int =
         RADII.indices.minBy { kotlin.math.abs(RADII[it] - radius) }
 
-    fun radiusText(radius: Int): String = when {
-        radius < 1000 -> "$radius м"
-        radius % 1000 == 0 -> "${radius / 1000} км"
-        else -> "${radius / 1000},${"%03d".format(radius % 1000).trimEnd('0')} км"
-    }
-
     /** До 0.7 місце зберігалося в кожному правилі окремо: однакові об'єднуємо й нумеруємо. */
     fun mergePlaces(found: List<Place>): List<Place> =
         found.map { it.copy(id = 0) }.distinct().mapIndexed { index, place -> place.copy(id = index + 1) }
 
-    /** «в 1 правилі», «у 2 правилах», «у 21 правилі». */
-    fun inRules(count: Int): String =
-        (if (count == 1) "в " else "у ") + count +
-            if (count % 10 == 1 && count % 100 != 11) " правилі" else " правилах"
+    /** Точність, з якою пошук місця можна закінчувати, і точність, яку вважаємо приблизною. */
+    const val GOOD_METERS = 15
+    const val ROUGH_METERS = 50
+
+    /** Оцінка виміру: менше – краще. [steps] – скільки метрів людина могла відійти від машини. */
+    fun fixScore(accuracy: Float, steps: Float): Float = accuracy + steps
+
+    /**
+     * Машина на мить перепідключилася на тому самому місці, а новий вимір гірший:
+     * лишаємо попередню точку. Після справжньої поїздки минає більше ніж 10 хвилин
+     * або точки розходяться далі за похибку.
+     */
+    fun keepParked(old: ParkedCar, new: ParkedCar, meters: Float): Boolean =
+        new.time - old.time in 0..COOLDOWN_MS && old.accuracy <= new.accuracy &&
+            meters <= old.accuracy + new.accuracy && new.accuracy <= 200
 
     /** Точність, з якою пошук місця можна закінчувати, і точність, яку вважаємо приблизною. */
     const val GOOD_METERS = 15
@@ -189,8 +194,28 @@ object RuleLogic {
         }
     }
 
-    fun fill(template: String, device: String, time: String): String =
-        template.replace("{пристрій}", device).replace("{мережа}", device).replace("{місце}", device).replace("{час}", time)
+    /**
+     * Позначки в тексті пуша всіма мовами застосунку: правило, написане однією мовою,
+     * має працювати й після переходу на іншу. Ті самі слова – у strings.xml (mark_*).
+     */
+    val DEVICE_MARKS = listOf(
+        "{device}", "{network}", "{place}",
+        "{пристрій}", "{мережа}", "{місце}",
+        "{urządzenie}", "{sieć}", "{miejsce}",
+        "{Gerät}", "{Netzwerk}", "{Ort}",
+        "{dispositivo}", "{red}", "{lugar}",
+        "{appareil}", "{réseau}", "{lieu}",
+        "{rete}", "{luogo}", "{rede}",
+        "{zařízení}", "{síť}", "{místo}",
+        "{dispozitiv}", "{rețea}", "{loc}",
+        "{cihaz}", "{ağ}", "{yer}",
+    )
+    val TIME_MARKS = listOf(
+        "{time}", "{час}", "{godzina}", "{Uhrzeit}", "{hora}", "{heure}", "{ora}", "{čas}", "{saat}",
+    )
 
-    fun clock(minutes: Int): String = "%02d:%02d".format(minutes / 60, minutes % 60)
+    fun fill(template: String, device: String, time: String): String {
+        val timed = TIME_MARKS.fold(template) { text, mark -> text.replace(mark, time) }
+        return DEVICE_MARKS.fold(timed) { text, mark -> text.replace(mark, device) }
+    }
 }

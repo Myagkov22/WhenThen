@@ -67,7 +67,7 @@ class Nav : ViewModel() {
 
     fun clone(rule: Rule) {
         edit(Rule())
-        draft = rule.opposite()
+        draft = rule.opposite(tr(R.string.copy_name, rule.name))
         focusName++
     }
 
@@ -96,13 +96,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) acknowledge(intent)
+        Notifier.createChannels(this) // мову могли змінити
         setContent {
             AppTheme {
                 BackHandler(enabled = nav.screen != Screen.RULES) { nav.back() }
                 when (nav.screen) {
                     Screen.RULES -> RulesScreen(nav)
                     Screen.EDIT -> EditScreen(nav)
-                    Screen.DEVICE -> DeviceScreen(nav, nav.draft.devices, "Спрацює будь-який із вибраних.", false) { picked ->
+                    Screen.DEVICE -> DeviceScreen(nav, nav.draft.devices, tr(R.string.devices_hint), false) { picked ->
                         nav.draft = nav.draft.copy(
                             devices = picked,
                             address = picked.first().address,
@@ -113,7 +114,7 @@ class MainActivity : ComponentActivity() {
                     Screen.CAR -> DeviceScreen(
                         nav,
                         Store.cars.map { BtDevice(it.address, it.name) },
-                        "Позначте свої машини. Для кожної запам’ятається своє місце.",
+                        tr(R.string.cars_hint),
                         true,
                     ) { picked ->
                         Store.updateCars(picked)

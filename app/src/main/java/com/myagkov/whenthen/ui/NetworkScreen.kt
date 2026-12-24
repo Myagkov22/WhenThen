@@ -37,6 +37,7 @@ import com.myagkov.whenthen.R
 import com.myagkov.whenthen.Screen
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.WifiMonitor
+import com.myagkov.whenthen.tr
 
 @Composable
 fun NetworkScreen(nav: Nav) {
@@ -56,7 +57,7 @@ fun NetworkScreen(nav: Nav) {
     val other = picked.filter { it != now && it !in seen && it !in nearby }
 
     Page(
-        title = "Мережі Wi-Fi",
+        title = tr(R.string.wifi_networks),
         onBack = { nav.back() },
         bottom = {
             Button(
@@ -68,7 +69,7 @@ fun NetworkScreen(nav: Nav) {
                 },
                 enabled = picked.isNotEmpty(),
                 modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
-            ) { Text(if (picked.size > 1) "Готово: ${picked.size}" else "Готово") }
+            ) { Text(if (picked.size > 1) tr(R.string.done_count, picked.size.toString()) else tr(R.string.done)) }
         },
     ) { padding ->
         LazyColumn(
@@ -77,25 +78,25 @@ fun NetworkScreen(nav: Nav) {
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             item { LocationAccess(nav) }
-            item { Hint("Можна вибрати кілька: перехід між ними не вважатиметься виходом.") }
-            networks("Вибрано", other, picked, ::toggle)
-            if (now != null) networks("Підключено зараз", listOf(now), picked, ::toggle)
-            networks("Застосунок уже бачив", seen, picked, ::toggle)
-            networks("Поруч", nearby, picked, ::toggle)
+            item { Hint(tr(R.string.networks_hint)) }
+            networks(tr(R.string.selected), other, picked, ::toggle)
+            if (now != null) networks(tr(R.string.connected_now), listOf(now), picked, ::toggle)
+            networks(tr(R.string.seen_before), seen, picked, ::toggle)
+            networks(tr(R.string.nearby), nearby, picked, ::toggle)
             item {
-                SectionTitle("Або введіть назву вручну")
+                SectionTitle(tr(R.string.or_type))
                 OutlinedTextField(
                     value = typed,
                     onValueChange = { typed = it },
-                    label = { Text("Назва мережі") },
-                    supportingText = { Text("Точно як у телефоні, з великими й малими літерами") },
+                    label = { Text(tr(R.string.network_name)) },
+                    supportingText = { Text(tr(R.string.network_name_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Button(onClick = {
                     if (typed.trim() !in picked) toggle(typed.trim())
                     typed = ""
-                }, enabled = typed.isNotBlank()) { Text("Додати") }
+                }, enabled = typed.isNotBlank()) { Text(tr(R.string.add)) }
             }
         }
     }
@@ -139,12 +140,12 @@ fun LocationAccess(nav: Nav) {
     }
     val (title, hint) = when (step) {
         WifiStep.READY -> return
-        WifiStep.LOCATION -> "Потрібна точна геолокація" to
-            "Без неї Android ховає назву мережі Wi-Fi і не дає стежити за місцями. Координати лишаються на телефоні."
-        WifiStep.BACKGROUND -> "Дозвольте геолокацію завжди" to
-            "Виберіть «Дозволити завжди», інакше Wi-Fi, місця й паркування не працюватимуть, коли застосунок закрито."
-        WifiStep.TURN_ON -> "Геолокацію вимкнено" to
-            "Поки вона вимкнена в телефоні, правила Wi-Fi і місць мовчать."
+        WifiStep.LOCATION -> tr(R.string.loc_needed) to
+            tr(R.string.loc_needed_text)
+        WifiStep.BACKGROUND -> tr(R.string.loc_always) to
+            tr(R.string.loc_always_text)
+        WifiStep.TURN_ON -> tr(R.string.loc_off) to
+            tr(R.string.loc_off_text)
     }
     Panel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -164,7 +165,7 @@ fun LocationAccess(nav: Nav) {
                         else -> context.startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
                     }
                 }
-            ) { Text(if (step == WifiStep.TURN_ON) "Увімкнути" else "Дозволити") }
+            ) { Text(if (step == WifiStep.TURN_ON) tr(R.string.turn_on) else tr(R.string.allow)) }
         }
     }
 }
