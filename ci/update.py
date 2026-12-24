@@ -23,9 +23,6 @@ def serve(name,code,title):
     json.dump(dict(tag_name=f'build-{code}',body='Тестове оновлення',assets=[dict(name=title+'.apk',size=len(d),digest='sha256:'+hashlib.sha256(d).hexdigest(),browser_download_url=f'http://10.0.2.2:8000/{name}')]),open('latest.json','w'))
 serve('v2.apk',200,'WhenThen-9.0'); subprocess.Popen(['python3','-m','http.server','8000'],stdout=open('http.log','w'),stderr=subprocess.STDOUT)
 adb('root'); time.sleep(5); adb('wait-for-device')
-for t in ['t','perm','all','33']:
-    adb('install','v1.apk'); print('INSTALL try',t,adb('install','-r',f'try-{t}.apk')[-300:].replace(chr(10),' '))
-    print('INSTALL try',t,'then old key',adb('install','-r','attack.apk')[-300:].replace(chr(10),' ')); adb('uninstall',P)
 print('INSTALL old',adb('install','-g','v1.apk')[-60:])
 sh(f'am start -n {P}/.MainActivity'); time.sleep(8); shot('home-update')
 tap('Нове правило',False); sh('input keyevent 4'); time.sleep(1)
@@ -40,5 +37,5 @@ serve('v3.apk',300,'WhenThen-9.1'); sh(f'am start -n {P}/.MainActivity'); time.s
 sh('input keyevent 4'); sh(f'am force-stop {P}'); sh(f'am start -n {P}/.MainActivity'); time.sleep(6)
 tap('Налаштування',False); tap('Перевірити оновлення'); time.sleep(4); shot('settings-update'); tap('Оновити',starts=True); time.sleep(25); shot('silent')
 print('VER silent',ver())
-print('ATTACK old key only',adb('install','-r','attack.apk')[-160:]); print('VER end',ver())
+print('ATTACK old key only',adb('install','-r','attack.apk')[-260:].replace(chr(10),' ')); print('VER end',ver())
 print('CRASH',sh('logcat -d -b crash')[-3000:]); print('LOGCAT',sh("logcat -d | grep -E 'WhenThen|signatures|INSTALL_FAILED' | tail -8"))
