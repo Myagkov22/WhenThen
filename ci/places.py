@@ -38,39 +38,42 @@ H=dict(deviceName='Дім',lat=50.4501,lon=30.5234,radius=150); D=dict(deviceNam
 rules=[dict(base,id=1,name='R1',trigger='CONNECT',**H),dict(base,id=2,name='R2',trigger='DISCONNECT',**H),dict(base,id=3,name='R3',trigger='CONNECT',**D),dict(base,id=4,name='BT',trigger='CONNECT',**dict(H,deviceName='Mazda'))]
 rules[3].update(source='BLUETOOTH',address='00:11',lat=0.0,lon=0.0,devices=[dict(a='00:11',n='Mazda')])
 esc=lambda s:s.replace('&','&amp;').replace('"','&quot;')
-x=f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name=\"rules\">{esc(json.dumps(rules,ensure_ascii=False))}</string><int name=\"nextId\" value=\"5\" /><string name=\"fences\">[&quot;1|50.4501|30.5234|150&quot;]</string></map>"
+x=f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name=\"rules\">{esc(json.dumps(rules,ensure_ascii=False))}</string><int name=\"nextId\" value=\"5\" /><string name=\"cars\">[{&quot;address&quot;:&quot;00:11&quot;,&quot;name&quot;:&quot;Mazda&quot;}]</string><string name=\"fences\">[&quot;1|50.4501|30.5234|150&quot;]</string></map>"
 open('p.xml','w').write(x); f=f'/data/data/{P}/shared_prefs/whenthen.xml'
 adb('push','p.xml','/data/local/tmp/p.xml'); own=sh(f'stat -c %u:%g /data/data/{P}').strip()
 sh(f'mkdir -p /data/data/{P}/shared_prefs; cp /data/local/tmp/p.xml {f}; chown -R {own} /data/data/{P}/shared_prefs; chmod 660 {f}; restorecon -R /data/data/{P}'); adb('logcat','-c')
 sh(f'am start -n {P}/.MainActivity'); time.sleep(8); shot('home')
 print('MIG places',pref('places')); print('MIG rules',[ (r['name'],r['places']) for r in json.loads(pref('rules')[0])]); print('MIG fences',pref('fences'))
-tap('R3',scroll=False); shot('edit'); tap('Дача',scroll=False); shot('list'); tap('Дім',scroll=False); shot('two')
-tap('Нове місце на карті',scroll=False); time.sleep(12); tap('Я тут',scroll=False); time.sleep(8)
-sh('uiautomator dump /sdcard/u.xml'); m=re.search(r'Радіус[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',sh('cat /sdcard/u.xml'))
-if m: sh(f'input tap 1030 {int(m[4])+75}'); time.sleep(7)
-shot('r10'); typ('Назва місця','Office'); shot('named'); tap('Готово',scroll=False); shot('list3')
-tap('Готово: 3',scroll=False); shot('edit3'); tap('Зберегти',scroll=False); time.sleep(4); shot('home2')
-print('AFTER rules',[ (r['name'],r['places']) for r in json.loads(pref('rules')[0])],pref('places'),pref('fences'))
-tap('R1',scroll=False); tap('Дім',scroll=False); tap('Змінити «Дім»',scroll=False); time.sleep(8); shot('change'); tap('Видалити місце',scroll=False); shot('used'); tap('Зрозуміло',scroll=False)
-sh('uiautomator dump /sdcard/u.xml'); m=re.search(r'Радіус[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',sh('cat /sdcard/u.xml'))
-if m: sh(f'input tap 300 {int(m[4])+75}'); time.sleep(3)
-tap('Готово',scroll=False); shot('asksave'); tap('Змінити',scroll=False); time.sleep(4); shot('changed'); print('CHANGED places',pref('places'),pref('fences'))
-sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(1)
-# нове місце без правил можна видалити
-tap('Нове правило',scroll=False); tap('Місце на карті',scroll=False); tap('Вибрати місце',scroll=False); tap('Нове місце на карті',scroll=False); time.sleep(8); tap('Я тут',scroll=False); time.sleep(8); tap('Готово',scroll=False); shot('unnamed')
-tap('Змінити «Місце 4»',scroll=False); time.sleep(5); tap('Видалити місце',scroll=False); shot('del'); tap('Видалити',scroll=False); time.sleep(2); shot('deleted'); print('DELETED places',pref('places'))
-sh('input keyevent 4'); time.sleep(1); shot('draft'); sh('input keyevent 4'); time.sleep(1); tap('Вийти',scroll=False); shot('home3')
-# вхід і вихід
-G='com.google.android.apps.maps'
-for q in ['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS']: sh(f'pm grant {G} android.permission.{q}')
-sh('input keyevent 3'); sh(f'monkey -p {G} -c android.intent.category.LAUNCHER 1'); time.sleep(25)
-for w in ['SKIP','Skip','Got it','Re-center map to your location']:
-    for t,d,x1,y1,x2,y2 in nodes():
-        if w in (t,d): sh(f'input tap {(int(x1)+int(x2))//2} {(int(y1)+int(y2))//2}'); time.sleep(5); break
-shot('maps')
-def log(): return [(e['r'],e['w'],bool(e.get('s'))) for e in json.loads((pref('log') or ['[]'])[0])]
-for lat,lon,label,secs in [(50.2,30.0,'far',150),(50.6,30.9,'dacha',200),(50.4501,30.5234,'home',200),(50.2,30.0,'far2',240)]:
-    for i in range(secs//5): geo(lat+i%2*1e-5,lon); time.sleep(5)
-    print('GEO',label,log()); print('NOTIF',re.findall(r'Hello [^)\n]*',sh('dumpsys notification --noredact')))
-    if label=='home': shot('fired')
-print('CRASH',sh('logcat -d -b crash')[-4000:])
+def log(): return [(e['r'],e['w']) for e in json.loads((pref('log') or ['[]'])[0])]
+def cars(): return pref('cars')
+print(sh('appops set com.android.shell android:mock_location allow; cmd location providers add-test-provider gps --supportsSpeed --supportsBearing --supportsAltitude; cmd location providers set-test-provider-enabled gps true; cmd location providers 2>&1 | head -5'))
+def fix(lat,lon,acc): return sh(f'cmd location providers set-test-provider-location gps --location {lat},{lon} --accuracy {acc}')
+print('FIX',fix(50.40,30.50,90))
+def park(seq,label):
+    print('SVC',sh(f'am start-foreground-service -n {P}/.event.ParkingService --es address 00:11').strip()); t=time.time()
+    for a in seq:
+        fix(50.40+a/1e6,30.50,a); time.sleep(3)
+    while 'ParkingService' in sh(f'dumpsys activity services {P}') and time.time()-t<40: fix(50.40+seq[-1]/1e6,30.50,seq[-1]); time.sleep(1.5)
+    print('PARK',label,'sec',round(time.time()-t),log()[:2],cars())
+sh('input keyevent 3')
+park([90,70,60,12],'good'); park([95,80,70],'blink-worse')
+sh(f'am start -n {P}/.MainActivity'); time.sleep(4); shot('home-park')
+tap('R3',scroll=False); tap('Дача',scroll=False); tap('Нове місце на карті',scroll=False); time.sleep(8)
+tap('Я тут',scroll=False)
+for a in (90,70): fix(50.40,30.50,a); time.sleep(1.5)
+shot('refining')
+for i in range(12): fix(50.40,30.50,65); time.sleep(1.5)
+time.sleep(3); shot('rough')
+tap('Я тут',scroll=False)
+for a in (60,30,9): fix(50.41,30.51,a); time.sleep(1.5)
+shot('good')
+tap('Я тут',scroll=False); fix(50.40,30.50,80); time.sleep(1); sh('input tap 700 700'); time.sleep(2); shot('tapped'); 
+for i in range(3): fix(50.40,30.50,10); time.sleep(1)
+shot('tapped-stays')
+sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(1)
+# машина далеко й приблизно
+def far():
+    print(sh(f'am start-foreground-service -n {P}/.event.ParkingService --es address 00:11').strip()[-40:])
+    for i in range(13): fix(50.55,30.70,120); time.sleep(1.5)
+far(); time.sleep(4); print('PARK far',log()[:2],cars()); sh(f'am start -n {P}/.MainActivity'); time.sleep(3); shot('home-rough'); tap('Mazda',scroll=False); time.sleep(8); shot('car-rough')
+print('CRASH',sh('logcat -d -b crash')[-4000:]); print('LOGCAT',sh("logcat -d -s WhenThen | tail -5"))
