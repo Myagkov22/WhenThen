@@ -40,7 +40,7 @@ sealed interface UpdateState {
     data class Available(val release: Release) : UpdateState
     data class Downloading(val release: Release, val percent: Int) : UpdateState
     data object Installing : UpdateState
-    data class Failed(val message: String) : UpdateState
+    data class Failed(val message: String, val installing: Boolean = false) : UpdateState
 }
 
 /**
@@ -127,7 +127,7 @@ object Updates {
         worker.execute {
             runCatching { download(app, release) }.onFailure {
                 Log.w("WhenThen", "Update failed", it)
-                main.post { state = UpdateState.Failed("Не вдалося завантажити оновлення. Спробуйте ще раз.") }
+                main.post { state = UpdateState.Failed("Не вдалося завантажити оновлення. Спробуйте ще раз.", installing = true) }
             }
         }
     }
@@ -190,7 +190,7 @@ object Updates {
     }
 
     fun failed(message: String) {
-        state = UpdateState.Failed(message)
+        state = UpdateState.Failed(message, installing = true)
     }
 
     /** Раз на добу, без пробудження телефона: коли він і так не спить. */
@@ -227,6 +227,7 @@ class UpdateReceiver : BroadcastReceiver() {
 /** Відповідь системи на встановлення. */
 class InstallReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        Log.i("WhenThen", "Install: ${intent.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE)}")
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION ->
                 IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
