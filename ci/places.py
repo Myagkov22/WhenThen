@@ -38,7 +38,7 @@ H=dict(deviceName='Дім',lat=50.4501,lon=30.5234,radius=150); D=dict(deviceNam
 rules=[dict(base,id=1,name='R1',trigger='CONNECT',**H),dict(base,id=2,name='R2',trigger='DISCONNECT',**H),dict(base,id=3,name='R3',trigger='CONNECT',**D),dict(base,id=4,name='BT',trigger='CONNECT',**dict(H,deviceName='Mazda'))]
 rules[3].update(source='BLUETOOTH',address='00:11',lat=0.0,lon=0.0,devices=[dict(a='00:11',n='Mazda')])
 esc=lambda s:s.replace('&','&amp;').replace('"','&quot;')
-x=f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name=\"rules\">{esc(json.dumps(rules,ensure_ascii=False))}</string><int name=\"nextId\" value=\"5\" /><string name=\"cars\">[{&quot;address&quot;:&quot;00:11&quot;,&quot;name&quot;:&quot;Mazda&quot;}]</string><string name=\"fences\">[&quot;1|50.4501|30.5234|150&quot;]</string></map>"
+x=f"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n<map><string name=\"rules\">{esc(json.dumps(rules,ensure_ascii=False))}</string><int name=\"nextId\" value=\"5\" /><string name=\"cars\">[{{&quot;address&quot;:&quot;00:11&quot;,&quot;name&quot;:&quot;Mazda&quot;}}]</string><string name=\"fences\">[&quot;1|50.4501|30.5234|150&quot;]</string></map>"
 open('p.xml','w').write(x); f=f'/data/data/{P}/shared_prefs/whenthen.xml'
 adb('push','p.xml','/data/local/tmp/p.xml'); own=sh(f'stat -c %u:%g /data/data/{P}').strip()
 sh(f'mkdir -p /data/data/{P}/shared_prefs; cp /data/local/tmp/p.xml {f}; chown -R {own} /data/data/{P}/shared_prefs; chmod 660 {f}; restorecon -R /data/data/{P}'); adb('logcat','-c')
