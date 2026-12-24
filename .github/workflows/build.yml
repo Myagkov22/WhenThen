@@ -28,6 +28,11 @@ jobs:
           keytool -genkeypair -storetype PKCS12 -keystore t.p12 -alias whenthen -storepass throwaway123 -keyalg RSA -keysize 2048 -validity 1000 -dname CN=T
           S=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
           $S rotate --out t.lineage --old-signer --ks app/whenthen.keystore --ks-key-alias whenthen --ks-pass pass:whenthen123 --set-installed-data true --set-shared-uid false --set-permission false --set-rollback false --set-auth false --new-signer --ks t.p12 --ks-key-alias whenthen --ks-pass pass:throwaway123
+          N="--new-signer --ks t.p12 --ks-key-alias whenthen --ks-pass pass:throwaway123"; O="--old-signer --ks app/whenthen.keystore --ks-key-alias whenthen --ks-pass pass:whenthen123"
+          $S rotate --out all.lineage $O $N
+          $S rotate --out perm.lineage $O --set-installed-data true --set-shared-uid true --set-permission true --set-rollback false --set-auth false $N
+          for l in all perm t; do cp v2.apk try-$l.apk; LINEAGE=$PWD/$l.lineage bash ci/sign.sh try-$l.apk; done
+          cp v2.apk try-33.apk; $S sign --lineage t.lineage --ks app/whenthen.keystore --ks-key-alias whenthen --ks-pass pass:whenthen123 --next-signer --ks t.p12 --ks-key-alias whenthen --ks-pass pass:throwaway123 try-33.apk
           bash ci/sign.sh v2.apk; bash ci/sign.sh v3.apk
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost; rm -rf app/build; df -h / | tail -1
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
