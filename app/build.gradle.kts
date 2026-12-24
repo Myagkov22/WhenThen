@@ -15,7 +15,7 @@ android {
         // Карта має нативний код. Лише arm64, інакше APK був би вчетверо більшим.
         ndk { abiFilters += "arm64-v8a" }
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.6"
+        versionName = "0.6.1"
     }
 
     signingConfigs {

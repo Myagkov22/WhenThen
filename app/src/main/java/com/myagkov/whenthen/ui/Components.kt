@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.Source
@@ -161,19 +163,29 @@ fun EventSwitch(source: Source, trigger: Trigger, onChange: (Trigger) -> Unit) {
     Row(Modifier.fillMaxWidth().height(56.dp).clip(shape).border(1.dp, scheme.outline, shape)) {
         Trigger.entries.forEach { event ->
             val selected = event == trigger
-            Box(
+            val tint = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant
+            Row(
                 Modifier
                     .weight(1f)
                     .fillMaxHeight()
                     .background(if (selected) scheme.secondaryContainer else Color.Transparent)
-                    .selectable(selected = selected, role = Role.RadioButton) { onChange(event) },
-                contentAlignment = Alignment.Center,
+                    .selectable(selected = selected, role = Role.RadioButton) { onChange(event) }
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
                     painterResource(eventIcon(source, event)),
-                    contentDescription = eventText(source, event),
-                    tint = if (selected) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-                    modifier = Modifier.size(26.dp),
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(24.dp),
+                )
+                Text(
+                    eventText(source, event),
+                    color = tint,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -190,10 +202,10 @@ private fun eventIcon(source: Source, event: Trigger): Int {
 }
 
 fun eventText(source: Source, event: Trigger): String = when {
-    source == Source.PLACE && event == Trigger.CONNECT -> "Коли прийду"
-    source == Source.PLACE -> "Коли піду"
-    event == Trigger.CONNECT -> "Коли підключиться"
-    else -> "Коли відключиться"
+    source == Source.PLACE && event == Trigger.CONNECT -> "Вхід"
+    source == Source.PLACE -> "Вихід"
+    event == Trigger.CONNECT -> "Підключено"
+    else -> "Відключено"
 }
 
 @Composable
