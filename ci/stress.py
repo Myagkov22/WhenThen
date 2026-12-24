@@ -10,6 +10,8 @@ def shot(name):
 def nodes():
     for _ in range(4):
         sh('uiautomator dump /sdcard/u.xml'); x=sh('cat /sdcard/u.xml')
+        if "isn't responding" in x or 'isn&apos;t responding' in x:
+            m=re.search(r'text="Wait"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x); print('SYSDIALOG',re.findall(r'text="([^"]*responding)',x)); sh(f'input tap {int(m[1])+30} {(int(m[2])+int(m[4]))//2}'); time.sleep(5); continue
         if '<node' in x: return re.findall(r'<node[^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
         time.sleep(2)
     return []
@@ -30,7 +32,8 @@ def pref(k):
 def log(): return [(e['r'],e['w']) for e in json.loads(pref('log') or '[]')]
 def seen(r,w): return any(a==r and w in b for a,b in log())
 def count(r,w): return sum(a==r and w in b for a,b in log())
-def shown(): return {int(i) for i in re.findall(r'NotificationRecord\([^\n]*pkg='+re.escape(P)+r'[^\n]*? id=(\d+)',sh('dumpsys notification --noredact'))}
+def shown(): return {int(k.split('|')[2]) for k in sh('cmd notification list').split() if k.count('|')>=3 and P in k}
+def shown_old(): return {int(i) for i in re.findall(r'NotificationRecord\([^\n]*pkg='+re.escape(P)+r'[^\n]*? id=(\d+)',sh('dumpsys notification --noredact'))}
 def alarms(a): return a in sh(f'dumpsys alarm | grep -A3 {P}')
 def act(a,r): sh(f'am broadcast -n {P}/.event.ActionReceiver -a {P}.{a} --ei rule {r}'); time.sleep(3)
 def until(f,sec):
