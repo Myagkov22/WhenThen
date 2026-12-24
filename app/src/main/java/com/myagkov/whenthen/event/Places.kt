@@ -17,6 +17,7 @@ import com.google.android.gms.location.GeofencingRequest
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.myagkov.whenthen.data.ParkedCar
+import com.myagkov.whenthen.data.Place
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 
@@ -26,13 +27,14 @@ object Geofences {
     @SuppressLint("MissingPermission")
     fun sync(context: Context, force: Boolean = false) {
         if (force) Store.updateFences(emptySet())
-        val rules = Store.watched(Source.PLACE)
-        val wanted = rules.associateBy { "${it.id}|${it.lat}|${it.lon}|${it.radius}" }
+        // Одна зона на місце, скільки б правил на нього не реагувало.
+        val places = Store.watched(Source.PLACE).flatMap { it.places }.distinct().mapNotNull(Store::place)
+        val wanted = places.associateBy { "${fenceId(it)}|${it.lat}|${it.lon}|${it.radius}" }
         val known = Store.fences
         if (wanted.keys == known) return
         val client = LocationServices.getGeofencingClient(context)
 
-        val wantedIds = rules.map { it.id.toString() }.toSet()
+        val wantedIds = places.map(::fenceId).toSet()
         val extra = known.map { it.substringBefore('|') }.filter { it !in wantedIds }.distinct()
         if (extra.isNotEmpty()) client.removeGeofences(extra)
         Store.updateFences(known intersect wanted.keys)
@@ -45,7 +47,7 @@ object Geofences {
             .addGeofences(
                 fresh.values.map {
                     Geofence.Builder()
-                        .setRequestId(it.id.toString())
+                        .setRequestId(fenceId(it))
                         .setCircularRegion(it.lat, it.lon, it.radius.toFloat())
                         .setExpirationDuration(Geofence.NEVER_EXPIRE)
                         .setTransitionTypes(Geofence.GEOFENCE_TRANSITION_ENTER or Geofence.GEOFENCE_TRANSITION_EXIT)
@@ -61,6 +63,11 @@ object Geofences {
                 }
         }
     }
+
+    /** Літера відрізняє зони місць від зон правил, які лишилися від версій до 0.7. */
+    private fun fenceId(place: Place) = "p${place.id}"
+
+    fun placeId(fenceId: String): Int? = fenceId.takeIf { it.startsWith("p") }?.drop(1)?.toIntOrNull()
 
     private fun intent(context: Context): PendingIntent = PendingIntent.getBroadcast(
         context, 0, Intent(context, GeofenceReceiver::class.java),
@@ -79,10 +86,10 @@ class GeofenceReceiver : BroadcastReceiver() {
             Store.addSystemLog("Місця", "стеження зупинено: геолокація недоступна")
             return
         }
-        val ids = event.triggeringGeofences.orEmpty().mapNotNull { it.requestId.toIntOrNull() }.toSet()
+        val ids = event.triggeringGeofences.orEmpty().mapNotNull { Geofences.placeId(it.requestId) }.distinct()
         when (event.geofenceTransition) {
-            Geofence.GEOFENCE_TRANSITION_ENTER -> Engine.onPlace(context, ids, entered = true)
-            Geofence.GEOFENCE_TRANSITION_EXIT -> Engine.onPlace(context, ids, entered = false)
+            Geofence.GEOFENCE_TRANSITION_ENTER -> ids.forEach { Engine.onPlace(context, it, entered = true) }
+            Geofence.GEOFENCE_TRANSITION_EXIT -> ids.forEach { Engine.onPlace(context, it, entered = false) }
         }
     }
 }
