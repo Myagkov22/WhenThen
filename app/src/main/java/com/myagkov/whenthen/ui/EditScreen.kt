@@ -124,7 +124,7 @@ fun EditScreen(nav: Nav) {
                 Button(
                     onClick = {
                         when {
-                            rule.address.isEmpty() -> toast(if (place) "Виберіть місце" else if (wifi) "Виберіть мережу" else "Виберіть пристрій")
+                            !rule.hasSource -> toast(if (place) "Виберіть місце" else if (wifi) "Виберіть мережу" else "Виберіть пристрій")
                             !rule.hasPush && rule.appPackage.isEmpty() -> toast("Напишіть текст нагадування або виберіть застосунок")
                             rule.window && rule.days.isEmpty() -> toast("Виберіть хоча б один день")
                             else -> {
@@ -175,7 +175,7 @@ fun EditScreen(nav: Nav) {
                             change(
                                 rule.copy(
                                     source = source, address = "", deviceName = "",
-                                    networks = emptyList(), devices = emptyList(),
+                                    networks = emptyList(), devices = emptyList(), places = emptyList(),
                                 )
                             )
                         }
@@ -183,12 +183,11 @@ fun EditScreen(nav: Nav) {
                 }
             }
             EventSwitch(rule.source, rule.trigger) { change(rule.copy(trigger = it)) }
-            Hint(eventText(rule.source, rule.trigger))
-            Panel(Modifier.clickable { 
-                nav.screen = when (rule.source) {
-                    Source.BLUETOOTH -> Screen.DEVICE
-                    Source.WIFI -> Screen.NETWORK
-                    Source.PLACE -> Screen.PLACE
+            Panel(Modifier.clickable {
+                when (rule.source) {
+                    Source.BLUETOOTH -> nav.screen = Screen.DEVICE
+                    Source.WIFI -> nav.screen = Screen.NETWORK
+                    Source.PLACE -> nav.choosePlaces()
                 }
             }) {
                 Row(
@@ -196,16 +195,18 @@ fun EditScreen(nav: Nav) {
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    RoundIcon(sourceIcon(rule.source), active = rule.address.isNotEmpty())
+                    RoundIcon(sourceIcon(rule.source), active = rule.hasSource)
                     Column {
                         Text(
-                            rule.deviceName.ifEmpty { if (place) "Вибрати на карті" else if (wifi) "Вибрати мережу" else "Вибрати пристрій" },
+                            Store.sourceName(rule).ifEmpty { if (place) "Вибрати місце" else if (wifi) "Вибрати мережу" else "Вибрати пристрій" },
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Hint(
                             when {
-                                place && rule.address.isNotEmpty() -> "Радіус ${RuleLogic.radiusText(rule.radius)}"
-                                place -> "Торкніться, щоб відкрити карту"
+                                place && rule.places.size > 1 -> "Спрацює будь-яке з них"
+                                place && rule.hasSource ->
+                                    "Радіус ${RuleLogic.radiusText(Store.place(rule.places.first())?.radius ?: 0)}"
+                                place -> "Одне або кілька, зі списку чи на карті"
                                 wifi -> "Одна або кілька мереж Wi-Fi"
                                 rule.address.isEmpty() -> "Один або кілька зі списку телефона"
                                 rule.devices.size > 1 -> "Спрацює будь-який із них"
@@ -365,7 +366,7 @@ fun EditScreen(nav: Nav) {
 }
 
 private fun named(rule: Rule): Rule =
-    if (rule.name.isBlank()) rule.copy(name = rule.deviceName.ifBlank { "Нове правило" }) else rule
+    if (rule.name.isBlank()) rule.copy(name = Store.sourceName(rule).ifBlank { "Нове правило" }) else rule
 
 @Composable
 fun TimeButton(label: String, minutes: Int, modifier: Modifier, onPick: (Int) -> Unit) {

@@ -95,7 +95,7 @@ object Notifier {
         val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(at))
         // Якщо пристроїв кілька, підставляємо той, що спрацював; для проби – перший.
         val source = Store.firedName(rule.id).takeIf { !test && it.isNotEmpty() }
-            ?: rule.deviceName.substringBefore(", ")
+            ?: Store.sourceName(rule).substringBefore(", ")
         val title = RuleLogic.fill(rule.title.ifBlank { rule.name }, source, time)
         val text = RuleLogic.fill(rule.text, source, time)
 

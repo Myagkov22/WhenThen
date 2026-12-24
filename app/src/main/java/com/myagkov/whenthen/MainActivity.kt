@@ -13,6 +13,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.myagkov.whenthen.data.BtDevice
+import com.myagkov.whenthen.data.Place
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Notifier
@@ -26,10 +27,11 @@ import com.myagkov.whenthen.ui.LogScreen
 import com.myagkov.whenthen.ui.NetworkScreen
 import com.myagkov.whenthen.ui.ParkingScreen
 import com.myagkov.whenthen.ui.PlaceScreen
+import com.myagkov.whenthen.ui.PlacesScreen
 import com.myagkov.whenthen.ui.RulesScreen
 import com.myagkov.whenthen.ui.SettingsScreen
 
-enum class Screen { RULES, EDIT, DEVICE, NETWORK, PLACE, APP, CAR, PARKING, SETTINGS, LOG }
+enum class Screen { RULES, EDIT, DEVICE, NETWORK, PLACES, PLACE, APP, CAR, PARKING, SETTINGS, LOG }
 
 class Nav : ViewModel() {
     var screen by mutableStateOf(Screen.RULES)
@@ -42,6 +44,23 @@ class Nav : ViewModel() {
 
     /** Яку машину показуємо на карті. */
     var car by mutableStateOf("")
+
+    /** Позначені у списку місця, доки не натиснули «Готово». */
+    var picked by mutableStateOf<List<Int>>(emptyList())
+
+    /** Місце, яке створюємо або змінюємо на карті. */
+    var place by mutableStateOf(Place())
+
+    /** Місць ще немає – список порожній, тож одразу відкриваємо карту. */
+    fun choosePlaces() {
+        picked = draft.places
+        if (Store.places.isEmpty()) editPlace(Place()) else screen = Screen.PLACES
+    }
+
+    fun editPlace(target: Place) {
+        place = target
+        screen = Screen.PLACE
+    }
 
     /** Росте, коли курсор треба поставити в назву. */
     var focusName by mutableIntStateOf(0)
@@ -62,7 +81,8 @@ class Nav : ViewModel() {
     fun back() {
         when (screen) {
             Screen.EDIT -> if (draft != original) askDiscard = true else screen = Screen.RULES
-            Screen.DEVICE, Screen.NETWORK, Screen.PLACE, Screen.APP -> screen = Screen.EDIT
+            Screen.DEVICE, Screen.NETWORK, Screen.PLACES, Screen.APP -> screen = Screen.EDIT
+            Screen.PLACE -> screen = if (Store.places.isEmpty()) Screen.EDIT else Screen.PLACES
             Screen.LOG, Screen.CAR -> screen = Screen.SETTINGS
             else -> screen = Screen.RULES
         }
@@ -99,6 +119,7 @@ class MainActivity : ComponentActivity() {
                         Store.updateCars(picked)
                         nav.screen = Screen.SETTINGS
                     }
+                    Screen.PLACES -> PlacesScreen(nav)
                     Screen.PLACE -> PlaceScreen(nav)
                     Screen.APP -> AppScreen(nav)
                     Screen.PARKING -> ParkingScreen(nav)

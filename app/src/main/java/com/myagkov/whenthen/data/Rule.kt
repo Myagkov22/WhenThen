@@ -13,6 +13,17 @@ enum class Trigger {
 /** Пристрій Bluetooth: тримаємося за адресу, назва лише для показу. */
 data class BtDevice(val address: String, val name: String)
 
+/** Збережене місце. Правила посилаються на нього за [id], тож зміна діє в усіх одразу. */
+data class Place(
+    /** 0 – ще не збережене. */
+    val id: Int = 0,
+    val name: String = "",
+    val lat: Double = 0.0,
+    val lon: Double = 0.0,
+    /** Радіус зони в метрах. */
+    val radius: Int = 150,
+)
+
 data class Rule(
     /** 0 – правило ще не збережене. */
     val id: Int = 0,
@@ -37,10 +48,8 @@ data class Rule(
     val devices: List<BtDevice> = emptyList(),
     /** Wi-Fi: мережі одного місця, наприклад Home і Home_5G. */
     val networks: List<String> = emptyList(),
-    /** Місце: центр і радіус зони в метрах. */
-    val lat: Double = 0.0,
-    val lon: Double = 0.0,
-    val radius: Int = 150,
+    /** Місця: спрацьовує будь-яке з них. */
+    val places: List<Int> = emptyList(),
     /** Спрацювало один раз і вимкнулося. */
     val once: Boolean = false,
     /** Застосунок, який пропонуємо або відкриваємо. */
@@ -51,6 +60,9 @@ data class Rule(
     /** Копія для протилежної події: «підключився» → «відключився». */
     fun opposite(): Rule =
         copy(id = 0, name = "$name (копія)", trigger = trigger.opposite(), enabled = true)
+
+    /** Чи вибрано, на що реагувати. */
+    val hasSource: Boolean get() = if (source == Source.PLACE) places.isNotEmpty() else address.isNotEmpty()
 
     val hasPush: Boolean get() = title.isNotBlank() || text.isNotBlank()
 }
@@ -111,8 +123,9 @@ object RuleLogic {
     fun groupChanged(networks: List<String>, ssid: String, present: Set<String>): Boolean =
         ssid in networks && networks.none { it != ssid && it in present }
 
-    /** Поділки радіуса: дрібні спочатку, крупні далі, щоб і 150 м, і 5 км легко виставити. */
-    val RADII: List<Int> = (50..300 step 25) + (350..1000 step 50) + (1250..5000 step 250)
+    /** Поділки радіуса: дрібні спочатку, крупні далі, щоб і 150 м, і 10 км легко виставити. */
+    val RADII: List<Int> =
+        (50..300 step 25) + (350..1000 step 50) + (1250..5000 step 250) + (5500..10_000 step 500)
 
     fun radiusIndex(radius: Int): Int =
         RADII.indices.minBy { kotlin.math.abs(RADII[it] - radius) }
@@ -122,6 +135,15 @@ object RuleLogic {
         radius % 1000 == 0 -> "${radius / 1000} км"
         else -> "${radius / 1000},${"%03d".format(radius % 1000).trimEnd('0')} км"
     }
+
+    /** До 0.7 місце зберігалося в кожному правилі окремо: однакові об'єднуємо й нумеруємо. */
+    fun mergePlaces(found: List<Place>): List<Place> =
+        found.map { it.copy(id = 0) }.distinct().mapIndexed { index, place -> place.copy(id = index + 1) }
+
+    /** «в 1 правилі», «у 2 правилах», «у 21 правилі». */
+    fun inRules(count: Int): String =
+        (if (count == 1) "в " else "у ") + count +
+            if (count % 10 == 1 && count % 100 != 11) " правилі" else " правилах"
 
     /** Чи треба зараз стежити за мережею або місцем заради цього правила. */
     fun isWatched(rule: Rule, quiet: QuietHours, now: LocalDateTime): Boolean =

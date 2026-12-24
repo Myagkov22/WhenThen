@@ -29,10 +29,13 @@ object Engine {
             it.source == Source.WIFI && RuleLogic.groupChanged(it.networks, ssid, Store.present)
         }
 
-    fun onPlace(context: Context, ruleIds: Set<Int>, entered: Boolean) =
-        handle(context, entered, "ви вийшли із зони", "", { it.deviceName }) { it.source == Source.PLACE && it.id in ruleIds }
+    fun onPlace(context: Context, placeId: Int, entered: Boolean) =
+        handle(
+            context, entered, "ви вийшли із зони", "place$placeId",
+            { Store.place(placeId)?.name.orEmpty() },
+        ) { it.source == Source.PLACE && placeId in it.places }
 
-    /** [key] розрізняє пристрої одного правила; для мереж і місць порожній. */
+    /** [key] розрізняє пристрої або місця одного правила; для мереж порожній. */
     private fun handle(
         context: Context,
         arrived: Boolean,

@@ -1,6 +1,7 @@
 package com.myagkov.whenthen
 
 import com.myagkov.whenthen.data.Decision
+import com.myagkov.whenthen.data.Place
 import com.myagkov.whenthen.data.QuietHours
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
@@ -66,13 +67,29 @@ class RuleLogicTest {
 
     @Test fun radius() {
         assertEquals(50, RuleLogic.RADII.first())
-        assertEquals(5000, RuleLogic.RADII.last())
+        assertEquals(10_000, RuleLogic.RADII.last())
+        assertEquals(5000, RuleLogic.RADII[RuleLogic.radiusIndex(5000)])
+        assertEquals("5,5 км", RuleLogic.radiusText(5500))
+        assertEquals("10 км", RuleLogic.radiusText(10_000))
         assertEquals(RuleLogic.RADII.sorted().distinct(), RuleLogic.RADII)
         assertEquals(150, RuleLogic.RADII[RuleLogic.radiusIndex(150)])
         assertEquals("150 м", RuleLogic.radiusText(150))
         assertEquals("1 км", RuleLogic.radiusText(1000))
         assertEquals("2,5 км", RuleLogic.radiusText(2500))
         assertEquals("1,25 км", RuleLogic.radiusText(1250))
+    }
+
+    @Test fun oldPlacesMerge() {
+        val home = Place(0, "Дім", 50.45, 30.52, 150)
+        val merged = RuleLogic.mergePlaces(listOf(home, home.copy(radius = 500), home))
+        assertEquals(listOf(home.copy(id = 1), home.copy(id = 2, radius = 500)), merged)
+    }
+
+    @Test fun ruleCount() {
+        assertEquals("в 1 правилі", RuleLogic.inRules(1))
+        assertEquals("у 2 правилах", RuleLogic.inRules(2))
+        assertEquals("у 11 правилах", RuleLogic.inRules(11))
+        assertEquals("у 21 правилі", RuleLogic.inRules(21))
     }
 
     @Test fun cloneTurnsEventAround() {
