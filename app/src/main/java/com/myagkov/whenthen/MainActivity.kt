@@ -141,6 +141,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         nav.resumed++
         Triggers.sync(this)
+        Updates.continueInstall(this)
         Updates.checkSometimes(this)
     }
 
