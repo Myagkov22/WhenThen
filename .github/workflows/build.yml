@@ -19,16 +19,7 @@ jobs:
           sed -i 's#https://api.github.com/repos/Myagkov22/WhenThen/releases/latest#http://10.0.2.2:8000/latest.json#' app/src/main/java/com/myagkov/whenthen/event/Updates.kt
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/' app/src/main/AndroidManifest.xml
           chmod +x gradlew
-          for p in 1:100 2:200 3:300 4:400; do
-            GITHUB_RUN_NUMBER=${p#*:} ./gradlew -q assembleRelease; cp app/build/outputs/apk/release/app-release.apk v${p%:*}.apk
-          done
-          mv v4.apk attack.apk
-          # одноразовий тестовий ключ замість справжнього
-          export SIGNING_KEY_PASSWORD=throwaway123 KEY=$PWD/t.p12 LINEAGE=$PWD/t.lineage
-          keytool -genkeypair -storetype PKCS12 -keystore t.p12 -alias whenthen -storepass throwaway123 -keyalg RSA -keysize 2048 -validity 1000 -dname CN=T
-          S=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
-          $S rotate --out t.lineage --old-signer --ks app/whenthen.keystore --ks-key-alias whenthen --ks-pass pass:whenthen123 --set-installed-data true --set-shared-uid false --set-permission true --set-rollback false --set-auth false --new-signer --ks t.p12 --ks-key-alias whenthen --ks-pass pass:throwaway123
-          bash ci/sign.sh v2.apk; bash ci/sign.sh v3.apk
+          ./gradlew -q testReleaseUnitTest assembleRelease; cp app/build/outputs/apk/release/app-release.apk app.apk
           sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost; rm -rf app/build; df -h / | tail -1
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -39,7 +30,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim
-          script: python3 ci/update.py
+          script: python3 ci/places.py
       - if: always()
         run: |
           if [ -z "$SIGNING_KEY_B64" ] || [ -z "$SIGNING_KEY_PASSWORD" ]; then
