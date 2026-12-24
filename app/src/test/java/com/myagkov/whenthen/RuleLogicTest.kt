@@ -1,6 +1,7 @@
 package com.myagkov.whenthen
 
 import com.myagkov.whenthen.data.Decision
+import com.myagkov.whenthen.data.ParkedCar
 import com.myagkov.whenthen.data.Place
 import com.myagkov.whenthen.data.QuietHours
 import com.myagkov.whenthen.data.Rule
@@ -77,6 +78,16 @@ class RuleLogicTest {
         assertEquals("1 км", RuleLogic.radiusText(1000))
         assertEquals("2,5 км", RuleLogic.radiusText(2500))
         assertEquals("1,25 км", RuleLogic.radiusText(1250))
+    }
+
+    @Test fun parkedPoint() {
+        val exact = ParkedCar(50.45, 30.52, 12, t0)
+        val rough = ParkedCar(50.4503, 30.52, 60, t0 + 60_000)
+        assertTrue(RuleLogic.keepParked(exact, rough, 33f)) // зв'язок блимнув
+        assertFalse(RuleLogic.keepParked(exact, rough.copy(accuracy = 8), 5f)) // новий вимір точніший
+        assertFalse(RuleLogic.keepParked(exact, rough, 300f)) // машина в іншому місці
+        assertFalse(RuleLogic.keepParked(exact, rough.copy(time = t0 + 3_600_000), 33f)) // була поїздка
+        assertFalse(RuleLogic.keepParked(exact, rough.copy(accuracy = 2000), 900f)) // надто грубо
     }
 
     @Test fun oldPlacesMerge() {
