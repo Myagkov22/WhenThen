@@ -61,9 +61,16 @@ tap('Нове правило',scroll=False); tap('Місце на карті',sc
 tap('Змінити «Місце 4»',scroll=False); time.sleep(5); tap('Видалити місце',scroll=False); shot('del'); tap('Видалити',scroll=False); time.sleep(2); shot('deleted'); print('DELETED places',pref('places'))
 sh('input keyevent 4'); time.sleep(1); shot('draft'); sh('input keyevent 4'); time.sleep(1); tap('Вийти',scroll=False); shot('home3')
 # вхід і вихід
-sh('am start -a android.intent.action.VIEW -d geo:50.45,30.52 com.google.android.apps.maps'); time.sleep(8)
-for lat,lon,label in [(50.2,30.0,'far'),(50.6,30.9,'dacha'),(50.4501,30.5234,'home'),(50.2,30.0,'far2')]:
-    for i in range(14): geo(lat+i*1e-6,lon); time.sleep(6)
-    print('GEO',label,re.findall(r'"t":\d+,"r":"([^"]*)","w":"([^"]*)"',(pref('log') or [''])[0])[:8]); shot('geo-'+label)
-    print('NOTIF',re.findall(r'android.text=\S+ \((Hello[^)]*)\)',sh('dumpsys notification --noredact')))
+G='com.google.android.apps.maps'
+for q in ['ACCESS_FINE_LOCATION','ACCESS_COARSE_LOCATION','POST_NOTIFICATIONS']: sh(f'pm grant {G} android.permission.{q}')
+sh('input keyevent 3'); sh(f'monkey -p {G} -c android.intent.category.LAUNCHER 1'); time.sleep(25)
+for w in ['SKIP','Skip','Got it','Re-center map to your location']:
+    for t,d,x1,y1,x2,y2 in nodes():
+        if w in (t,d): sh(f'input tap {(int(x1)+int(x2))//2} {(int(y1)+int(y2))//2}'); time.sleep(5); break
+shot('maps')
+def log(): return [(e['r'],e['w'],bool(e.get('s'))) for e in json.loads((pref('log') or ['[]'])[0])]
+for lat,lon,label,secs in [(50.2,30.0,'far',150),(50.6,30.9,'dacha',200),(50.4501,30.5234,'home',200),(50.2,30.0,'far2',240)]:
+    for i in range(secs//5): geo(lat+i%2*1e-5,lon); time.sleep(5)
+    print('GEO',label,log()); print('NOTIF',re.findall(r'Hello [^)\n]*',sh('dumpsys notification --noredact')))
+    if label=='home': shot('fired')
 print('CRASH',sh('logcat -d -b crash')[-4000:])
