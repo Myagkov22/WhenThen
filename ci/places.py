@@ -13,6 +13,7 @@ def nodes():
         if '<node' in x: return re.findall(r'<node[^>]*?text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
         time.sleep(2)
     return []
+API=int(subprocess.run(['adb','shell','getprop','ro.build.version.sdk'],capture_output=True,text=True).stdout or 35)
 def tap(text,exact=True,scroll=True):
     for i in range(6):
         for t,d,a,b,c,e in nodes():
@@ -44,36 +45,37 @@ adb('push','p.xml','/data/local/tmp/p.xml'); own=sh(f'stat -c %u:%g /data/data/{
 sh(f'mkdir -p /data/data/{P}/shared_prefs; cp /data/local/tmp/p.xml {f}; chown -R {own} /data/data/{P}/shared_prefs; chmod 660 {f}; restorecon -R /data/data/{P}'); adb('logcat','-c')
 sh(f'am start -n {P}/.MainActivity'); time.sleep(8); shot('home')
 print('MIG places',pref('places')); print('MIG rules',[ (r['name'],r['places']) for r in json.loads(pref('rules')[0])]); print('MIG fences',pref('fences'))
-def log(): return [(e['r'],e['w']) for e in json.loads((pref('log') or ['[]'])[0])]
-def cars(): return pref('cars')
-print(sh('appops set com.android.shell android:mock_location allow; cmd location providers add-test-provider gps --supportsSpeed --supportsBearing --supportsAltitude; cmd location providers set-test-provider-enabled gps true; cmd location providers 2>&1 | head -5'))
-def fix(lat,lon,acc): return sh(f'cmd location providers set-test-provider-location gps --location {lat},{lon} --accuracy {acc}')
-print('FIX',fix(50.40,30.50,90))
-def park(seq,label):
-    print('SVC',sh(f'am start-foreground-service -n {P}/.event.ParkingService --es address 00:11').strip()); t=time.time()
-    for a in seq:
-        fix(50.40+a/1e6,30.50,a); time.sleep(3)
-    while 'ParkingService' in sh(f'dumpsys activity services {P}') and time.time()-t<40: fix(50.40+seq[-1]/1e6,30.50,seq[-1]); time.sleep(1.5)
-    print('PARK',label,'sec',round(time.time()-t),log()[:2],cars())
-sh('input keyevent 3')
-park([90,70,60,12],'good'); park([95,80,70],'blink-worse')
-sh(f'am start -n {P}/.MainActivity'); time.sleep(4); shot('home-park')
-tap('R3',scroll=False); tap('Дача',scroll=False); tap('Нове місце на карті',scroll=False); time.sleep(8)
-tap('Я тут',scroll=False)
-for a in (90,70): fix(50.40,30.50,a); time.sleep(1.5)
-shot('refining')
-for i in range(12): fix(50.40,30.50,65); time.sleep(1.5)
-time.sleep(3); shot('rough')
-tap('Я тут',scroll=False)
-for a in (60,30,9): fix(50.41,30.51,a); time.sleep(1.5)
-shot('good')
-tap('Я тут',scroll=False); fix(50.40,30.50,80); time.sleep(1); sh('input tap 700 700'); time.sleep(2); shot('tapped'); 
-for i in range(3): fix(50.40,30.50,10); time.sleep(1)
-shot('tapped-stays')
-sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(1); sh('input keyevent 4'); time.sleep(1)
-# машина далеко й приблизно
-def far():
-    print(sh(f'am start-foreground-service -n {P}/.event.ParkingService --es address 00:11').strip()[-40:])
-    for i in range(13): fix(50.55,30.70,120); time.sleep(1.5)
-far(); time.sleep(4); print('PARK far',log()[:2],cars()); sh(f'am start -n {P}/.MainActivity'); time.sleep(3); shot('home-rough'); tap('Mazda',scroll=False); time.sleep(8); shot('car-rough')
-print('CRASH',sh('logcat -d -b crash')[-4000:]); print('LOGCAT',sh("logcat -d -s WhenThen | tail -5"))
+def texts(): return [t for t,*_ in nodes() if t]
+def walk(l):
+    sh(f'am start -n {P}/.MainActivity'); time.sleep(4); shot(l+'-home'); t=texts(); print('LANG',l,t[:6])
+    x=[n for n in nodes() if n[0]=='R3']
+    if x: a=x[0]; sh(f'input tap {(int(a[2])+int(a[4]))//2} {(int(a[3])+int(a[5]))//2}'); time.sleep(2); shot(l+'-edit'); sh('input swipe 500 1700 500 500 400'); time.sleep(1); shot(l+'-edit2'); sh('input keyevent 4'); time.sleep(1)
+def settings():
+    sh(f'input tap {W-90} {G}'); time.sleep(3)
+W=int(re.findall(r'(\d+)x',sh('wm size'))[-1]); G=0
+for t,d,a,b,c,e in nodes():
+    if d in ('Settings','Налаштування'): G=(int(b)+int(e))//2; W=(int(a)+int(c))//2+90
+print('GEAR',W,G,texts()[:4])
+if API>=33:
+    for l in ['en','uk','cs','de','es','fr','it','pl','pt','ro','tr','ar']:
+        sh(f'cmd locale set-app-locales {P} --user 0 --locales {l}'); time.sleep(3); walk(l)
+        if l in ('de','uk','fr','tr'): settings(); shot(l+'-settings'); sh('input keyevent 4'); time.sleep(1)
+    sh(f'cmd locale set-app-locales {P} --user 0 --locales ""'); time.sleep(3)
+else: walk('default')
+# вибір у застосунку
+settings()
+def pick(first,lang):
+    for i in range(8):
+        if any(first==t for t in texts()): break
+        sh('input swipe 500 1500 500 900 300'); time.sleep(1)
+    tap(first,scroll=False); shot('picker'); tap(lang,scroll=False); time.sleep(4); shot('picked-'+lang); print('PICK',lang,texts()[:5])
+pick('Same as phone','Deutsch'); print('PREF',pref('language'),sh(f'cmd locale get-app-locales {P}')[:120] if API>=33 else '')
+sh(f'am force-stop {P}'); sh(f'am start -n {P}/.MainActivity'); time.sleep(5); print('RESTART',texts()[:3]); settings(); pick('Deutsch','Wie auf dem Telefon'); 
+def system(tag):
+    sh(f'setprop persist.sys.locale {tag}; settings put system system_locales {tag}; stop; sleep 3; start'); time.sleep(15)
+    for i in range(40):
+        if sh('getprop sys.boot_completed').strip()=='1' and 'mCurrentFocus' in sh('dumpsys window'): break
+        time.sleep(3)
+    time.sleep(25); sh('input keyevent 82'); sh(f'am start -n {P}/.MainActivity'); time.sleep(8); print('SYSTEM',tag,sh('getprop persist.sys.locale').strip(),texts()[:4]); shot('system-'+tag)
+for t in ('ja-JP','uk-UA','pt-PT'): system(t)
+print('CRASH',sh('logcat -d -b crash')[-4000:])
