@@ -28,6 +28,10 @@ object Store {
     var cars by mutableStateOf<List<Car>>(emptyList())
         private set
 
+    /** Збережені місця, спільні для всіх правил. */
+    var places by mutableStateOf<List<Place>>(emptyList())
+        private set
+
     /** Зони, які система вже взяла під нагляд. */
     var fences: Set<String> = emptySet()
         private set
@@ -42,7 +46,13 @@ object Store {
 
     fun init(context: Context) {
         prefs = context.getSharedPreferences("whenthen", Context.MODE_PRIVATE)
+        val placesSaved = prefs.contains("places")
+        places = if (placesSaved) array("places").map(::placeFrom) else oldPlaces()
         rules = array("rules").map(::ruleFrom)
+        if (!placesSaved) {
+            writePlaces()
+            writeRules()
+        }
         log = array("log").map { LogEntry(it.getLong("t"), it.getString("r"), it.getString("w"), it.optBoolean("s")) }
         val hours = QuietHours()
         quiet = QuietHours(
@@ -117,6 +127,54 @@ object Store {
         val parked = prefs.getString("parked", null)?.let { place(JSONObject(it)) }
         return listOf(Car(address, prefs.getString("carName", "").orEmpty(), parked))
     }
+
+    private fun placeFrom(o: JSONObject) = Place(
+        o.getInt("id"), o.getString("name"), o.getDouble("lat"), o.getDouble("lon"), o.getInt("radius"),
+    )
+
+    /** До 0.7 місце лежало просто в правилі. */
+    private fun oldPlace(o: JSONObject): Place? =
+        if (o.optString("source") != Source.PLACE.name || !o.has("lat")) null
+        else Place(0, o.getString("deviceName"), o.getDouble("lat"), o.getDouble("lon"), o.optInt("radius", 150))
+
+    private fun oldPlaces(): List<Place> = RuleLogic.mergePlaces(array("rules").mapNotNull(::oldPlace))
+
+    private fun writePlaces() {
+        val json = JSONArray()
+        places.forEach {
+            json.put(
+                JSONObject().put("id", it.id).put("name", it.name)
+                    .put("lat", it.lat).put("lon", it.lon).put("radius", it.radius)
+            )
+        }
+        prefs.edit().putString("places", json.toString()).commit()
+    }
+
+    fun place(id: Int): Place? = places.firstOrNull { it.id == id }
+
+    fun savePlace(place: Place): Place {
+        // Номер видаленого місця вдруге не використовуємо: система могла ще не забути його зону.
+        val next = maxOf(prefs.getInt("nextPlace", 1), (places.maxOfOrNull { it.id } ?: 0) + 1)
+        val saved = if (place.id == 0) place.copy(id = next) else place
+        if (place.id == 0) prefs.edit().putInt("nextPlace", next + 1).commit()
+        places = if (place.id == 0) places + saved else places.map { if (it.id == saved.id) saved else it }
+        writePlaces()
+        return saved
+    }
+
+    fun deletePlace(id: Int) {
+        places = places.filter { it.id != id }
+        writePlaces()
+    }
+
+    /** Збережені правила, які реагують на це місце. */
+    fun rulesAt(placeId: Int): List<Rule> =
+        rules.filter { it.source == Source.PLACE && placeId in it.places }
+
+    /** Назва пристрою, мереж або місць правила. */
+    fun sourceName(rule: Rule): String =
+        if (rule.source == Source.PLACE) rule.places.mapNotNull { place(it)?.name }.joinToString(", ")
+        else rule.deviceName
 
     fun updateFences(ids: Set<String>) {
         fences = ids
@@ -241,7 +299,7 @@ object Store {
                     .put("days", JSONArray(r.days.sorted()))
                     .put("networks", JSONArray(r.networks))
                     .put("devices", JSONArray(r.devices.map { JSONObject().put("a", it.address).put("n", it.name) }))
-                    .put("lat", r.lat).put("lon", r.lon).put("radius", r.radius)
+                    .put("places", JSONArray(r.places))
                     .put("once", r.once)
                     .put("appPackage", r.appPackage).put("appLabel", r.appLabel).put("autoOpen", r.autoOpen)
             )
@@ -269,6 +327,12 @@ object Store {
             source == Source.BLUETOOTH -> listOf(BtDevice(o.getString("address"), o.getString("deviceName")))
             else -> emptyList()
         }
+        val spots = o.optJSONArray("places")
+        val placeIds = when {
+            spots != null -> (0 until spots.length()).map { spots.getInt(it) }
+            else -> oldPlace(o)?.let { old -> places.firstOrNull { it.copy(id = 0) == old } }
+                ?.let { listOf(it.id) }.orEmpty()
+        }
         return Rule(
             id = o.getInt("id"),
             name = o.getString("name"),
@@ -288,9 +352,7 @@ object Store {
             days = (0 until days.length()).map { days.getInt(it) }.toSet(),
             networks = networks,
             devices = devices,
-            lat = o.optDouble("lat", 0.0),
-            lon = o.optDouble("lon", 0.0),
-            radius = o.optInt("radius", 150),
+            places = placeIds,
             once = o.optBoolean("once"),
             appPackage = o.optString("appPackage"),
             appLabel = o.optString("appLabel"),

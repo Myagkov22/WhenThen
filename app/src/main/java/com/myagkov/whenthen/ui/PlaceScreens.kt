@@ -5,12 +5,24 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -24,14 +36,19 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Nav
 import com.myagkov.whenthen.Screen
+import com.myagkov.whenthen.R
+import com.myagkov.whenthen.data.Place
 import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Locations
+import com.myagkov.whenthen.event.Triggers
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -51,13 +68,64 @@ private fun zoomFor(spot: Spot, radius: Int): Double {
 @Composable
 fun PlaceScreen(nav: Nav) {
     val context = LocalContext.current
-    val rule = nav.draft
-    val had = rule.address.isNotEmpty()
-    var point by remember { mutableStateOf(if (had) Spot(rule.lat, rule.lon) else null) }
-    var radius by remember { mutableIntStateOf(rule.radius) }
-    var name by remember { mutableStateOf(rule.deviceName) }
-    var look by remember { mutableStateOf(point?.let { Look(it, zoomFor(it, rule.radius)) } ?: UKRAINE) }
+    val old = remember { nav.place }
+    val isNew = old.id == 0
+    var point by remember { mutableStateOf(if (isNew) null else Spot(old.lat, old.lon)) }
+    var radius by remember { mutableIntStateOf(old.radius) }
+    var name by remember { mutableStateOf(old.name) }
+    var look by remember { mutableStateOf(point?.let { Look(it, zoomFor(it, old.radius)) } ?: UKRAINE) }
     var searching by remember { mutableStateOf(false) }
+    var askSave by remember { mutableStateOf<Place?>(null) }
+    var askDelete by remember { mutableStateOf(false) }
+
+    fun save(place: Place) {
+        val first = Store.places.isEmpty()
+        val saved = Store.savePlace(place)
+        Triggers.sync(context)
+        if (isNew) nav.picked = nav.picked + saved.id
+        if (first) {
+            // Вибирати ще нема з чого, тому список пропускаємо.
+            nav.draft = nav.draft.copy(places = nav.picked)
+            nav.screen = Screen.EDIT
+        } else {
+            nav.screen = Screen.PLACES
+        }
+    }
+
+    askSave?.let { place ->
+        Confirm(
+            title = "Змінити місце?",
+            text = "Воно зміниться всюди, де використовується: ${ruleNames(old.id)}.",
+            yes = "Змінити",
+            onYes = {
+                askSave = null
+                save(place)
+            },
+            onNo = { askSave = null },
+        )
+    }
+    if (askDelete && Store.rulesAt(old.id).isNotEmpty()) {
+        AlertDialog(
+            onDismissRequest = { askDelete = false },
+            title = { Text("Місце використовується") },
+            text = { Text("Спершу приберіть його з правил: ${ruleNames(old.id)}. Інакше вони перестануть працювати.") },
+            confirmButton = { TextButton(onClick = { askDelete = false }) { Text("Зрозуміло") } },
+        )
+    } else if (askDelete) {
+        Confirm(
+            title = "Видалити місце?",
+            text = "«${old.name}» зникне зі списку.",
+            yes = "Видалити",
+            onYes = {
+                askDelete = false
+                Store.deletePlace(old.id)
+                nav.picked = nav.picked - old.id
+                nav.draft = nav.draft.copy(places = nav.draft.places - old.id)
+                nav.back()
+            },
+            onNo = { askDelete = false },
+        )
+    }
 
     fun findMe(choose: Boolean) {
         searching = true
@@ -75,7 +143,17 @@ fun PlaceScreen(nav: Nav) {
     // Нове місце: одразу показуємо околиці, але точку лишаємо вибрати вам.
     LaunchedEffect(nav.resumed) { if (point == null && Locations.allowed(context)) findMe(choose = false) }
 
-    Page(title = "Місце на карті", onBack = { nav.back() }) { padding ->
+    Page(
+        title = if (isNew) "Нове місце" else "Місце",
+        onBack = { nav.back() },
+        actions = {
+            if (!isNew) {
+                IconButton(onClick = { askDelete = true }) {
+                    Icon(Icons.Filled.Delete, contentDescription = "Видалити місце")
+                }
+            }
+        },
+    ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
             MapCanvas(look, point, radius, Modifier.fillMaxWidth().weight(1f)) { point = it }
             Column(
@@ -120,17 +198,87 @@ fun PlaceScreen(nav: Nav) {
                     Button(
                         onClick = {
                             point?.let {
-                                nav.draft = nav.draft.copy(
-                                    address = "map", lat = it.lat, lon = it.lon, radius = radius,
-                                    deviceName = name.trim().ifEmpty { "Місце на карті" },
+                                val place = Place(
+                                    old.id, name.trim().ifEmpty { "Місце ${Store.places.size + 1}" },
+                                    it.lat, it.lon, radius,
                                 )
-                                nav.screen = Screen.EDIT
+                                // Про правило, яке редагуємо зараз, не перепитуємо.
+                                val others = Store.rulesAt(old.id).any { rule -> rule.id != nav.draft.id }
+                                if (place != old && others) askSave = place else save(place)
                             }
                         },
                         enabled = point != null,
                         modifier = Modifier.weight(1f),
                     ) { Text("Готово") }
                 }
+            }
+        }
+    }
+}
+
+private fun ruleNames(placeId: Int): String =
+    Store.rulesAt(placeId).joinToString(", ") { "«${it.name}»" }
+
+/** Збережені місця: позначаємо потрібні, карта лише для нового або для змін. */
+@Composable
+fun PlacesScreen(nav: Nav) {
+    Page(
+        title = "Мої місця",
+        onBack = { nav.back() },
+        bottom = {
+            Button(
+                onClick = {
+                    nav.draft = nav.draft.copy(places = nav.picked)
+                    nav.screen = Screen.EDIT
+                },
+                enabled = nav.picked.isNotEmpty(),
+                modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp),
+            ) { Text(if (nav.picked.size > 1) "Готово: ${nav.picked.size}" else "Готово") }
+        },
+    ) { padding ->
+        LazyColumn(
+            Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            item { LocationAccess(nav) }
+            item { Hint("Можна вибрати кілька: спрацює будь-яке з них.") }
+            items(Store.places, key = { it.id }) { place ->
+                val selected = place.id in nav.picked
+                val used = Store.rulesAt(place.id).size
+                Panel(
+                    Modifier.toggleable(selected, role = Role.Checkbox) { add ->
+                        nav.picked = if (add) nav.picked + place.id else nav.picked - place.id
+                    }
+                ) {
+                    Row(
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RoundIcon(R.drawable.ic_place, active = selected)
+                        Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                            Text(place.name, style = MaterialTheme.typography.bodyLarge)
+                            Hint(
+                                RuleLogic.radiusText(place.radius) +
+                                    if (used > 0) " · ${RuleLogic.inRules(used)}" else ""
+                            )
+                        }
+                        IconButton(onClick = { nav.editPlace(place) }) {
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = "Змінити «${place.name}»",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Checkbox(checked = selected, onCheckedChange = null)
+                    }
+                }
+            }
+            item {
+                OutlinedButton(
+                    onClick = { nav.editPlace(Place()) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Нове місце на карті") }
             }
         }
     }

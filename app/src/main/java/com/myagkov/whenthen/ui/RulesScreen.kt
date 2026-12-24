@@ -153,7 +153,7 @@ private fun RuleCard(rule: Rule, nav: Nav) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(rule.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
                 Hint(
-                    rule.deviceName + " · " + when (rule.trigger) {
+                    Store.sourceName(rule) + " · " + when (rule.trigger) {
                         Trigger.CONNECT -> if (rule.source == Source.PLACE) "вхід" else "підключення"
                         Trigger.DISCONNECT -> if (rule.source == Source.PLACE) "вихід" else "відключення"
                     } + if (rule.once) " · разове" else ""
