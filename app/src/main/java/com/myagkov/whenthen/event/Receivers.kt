@@ -19,10 +19,10 @@ class BluetoothReceiver : BroadcastReceiver() {
             intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java
         ) ?: return
         Engine.onBluetooth(context, device.address, connected)
-        if (!connected && Parking.isCar(device.address)) {
-            // Визначення місця триває кілька секунд, просимо Android зачекати.
+        if (!connected && Parking.isCar(device.address) && !Parking.start(context, device.address)) {
+            // Служба не запустилася: визначаємо швидко, просимо Android зачекати.
             val pending = goAsync()
-            Parking.capture(context, device.address) { pending.finish() }
+            Parking.capture(context, device.address, short = true) { pending.finish() }
         }
     }
 }

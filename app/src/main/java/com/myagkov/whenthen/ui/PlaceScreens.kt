@@ -1,6 +1,7 @@
 package com.myagkov.whenthen.ui
 
 import android.content.Intent
+import android.location.Location
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,7 +76,11 @@ fun PlaceScreen(nav: Nav) {
     var radius by remember { mutableIntStateOf(old.radius) }
     var name by remember { mutableStateOf(old.name) }
     var look by remember { mutableStateOf(point?.let { Look(it, zoomFor(it, old.radius)) } ?: UKRAINE) }
-    var searching by remember { mutableStateOf(false) }
+    /** Похибка точки, знайденої кнопкою «Я тут». null – точку поставили на карті. */
+    var error by remember { mutableStateOf<Int?>(null) }
+    var stopSearch by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val searching = stopSearch != null
+    DisposableEffect(Unit) { onDispose { stopSearch?.invoke() } }
     var askSave by remember { mutableStateOf<Place?>(null) }
     var askDelete by remember { mutableStateOf(false) }
 
@@ -127,21 +133,34 @@ fun PlaceScreen(nav: Nav) {
         )
     }
 
-    fun findMe(choose: Boolean) {
-        searching = true
-        Locations.now(context) { found ->
-            searching = false
+    fun showAround() = Locations.now(context) { found ->
+        if (found != null && point == null) {
+            val here = Spot(found.latitude, found.longitude)
+            look = Look(here, zoomFor(here, radius))
+        }
+    }
+
+    fun findMe() {
+        fun put(found: Location) {
+            val here = Spot(found.latitude, found.longitude)
+            point = here
+            error = found.accuracy.roundToInt()
+            look = Look(here, zoomFor(here, radius))
+        }
+        var done = false
+        val stop = Locations.precise(context, 20_000, onBetter = ::put) { found ->
+            done = true
+            stopSearch = null
             if (found != null) {
-                val here = Spot(found.latitude, found.longitude)
-                if (choose) point = here
-                if (choose || point == null) look = Look(here, zoomFor(here, radius))
-            } else if (choose) {
+                put(found)
+            } else {
                 Toast.makeText(context, "Не вдалося визначити місце. Перевірте геолокацію.", Toast.LENGTH_LONG).show()
             }
         }
+        if (!done) stopSearch = stop
     }
     // Нове місце: одразу показуємо околиці, але точку лишаємо вибрати вам.
-    LaunchedEffect(nav.resumed) { if (point == null && Locations.allowed(context)) findMe(choose = false) }
+    LaunchedEffect(nav.resumed) { if (point == null && Locations.allowed(context)) showAround() }
 
     Page(
         title = if (isNew) "Нове місце" else "Місце",
@@ -155,7 +174,13 @@ fun PlaceScreen(nav: Nav) {
         },
     ) { padding ->
         Column(Modifier.fillMaxSize().padding(padding).imePadding()) {
-            MapCanvas(look, point, radius, Modifier.fillMaxWidth().weight(1f)) { point = it }
+            MapCanvas(look, point, radius, Modifier.fillMaxWidth().weight(1f)) {
+                // Точку поставили самі: пошук більше не потрібен.
+                stopSearch?.invoke()
+                stopSearch = null
+                error = null
+                point = it
+            }
             Column(
                 Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -164,6 +189,16 @@ fun PlaceScreen(nav: Nav) {
                 if (point == null) {
                     Hint("Торкніться місця на карті або натисніть «Я тут».")
                 } else {
+                    error?.let {
+                        Hint(
+                            when {
+                                searching -> "Уточнюю місце… зараз ±$it м"
+                                it > RuleLogic.ROUGH_METERS ->
+                                    "Точність лише ±$it м. Торкніться потрібної точки на карті, щоб поправити."
+                                else -> "Точність ±$it м"
+                            }
+                        )
+                    }
                     Text("Радіус: ${RuleLogic.radiusText(radius)}", style = MaterialTheme.typography.bodyLarge)
                     Slider(
                         value = RuleLogic.radiusIndex(radius).toFloat(),
@@ -191,7 +226,7 @@ fun PlaceScreen(nav: Nav) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     OutlinedButton(
-                        onClick = { findMe(choose = true) },
+                        onClick = { findMe() },
                         enabled = !searching,
                         modifier = Modifier.weight(1f),
                     ) { Text(if (searching) "Шукаю…" else "Я тут") }
@@ -317,6 +352,9 @@ fun ParkingScreen(nav: Nav) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(owner.name, style = MaterialTheme.typography.titleMedium)
                 Hint("Припарковано ${parkedAt(car.time)}. Коло показує похибку: близько ${car.accuracy} м.")
+                if (car.accuracy > RuleLogic.ROUGH_METERS) {
+                    Hint("Місце приблизне: супутники було погано видно, наприклад на підземному паркінгу.")
+                }
                 Button(
                     onClick = {
                         val at = "${car.lat},${car.lon}"
