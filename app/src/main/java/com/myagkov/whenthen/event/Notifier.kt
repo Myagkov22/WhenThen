@@ -168,7 +168,9 @@ object Notifier {
 
     /** Після перезавантаження чи оновлення повертаємо те, що система забула. */
     fun restore(context: Context) {
-        val visible = context.getSystemService(NotificationManager::class.java).activeNotifications.map { it.id }
+        // Android 16 додає власні групові сповіщення з тими самими номерами, але з позначкою.
+        val visible = context.getSystemService(NotificationManager::class.java).activeNotifications
+            .filter { it.tag == null }.map { it.id }
         val now = System.currentTimeMillis()
         Store.rules.forEach { rule ->
             val until = Store.snoozedUntil(rule.id)

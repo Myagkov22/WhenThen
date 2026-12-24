@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   test:
-    strategy: { fail-fast: false, matrix: { api: [36], run: [1, 2] } }
+    strategy: { fail-fast: false, matrix: { api: [36, 35, 30], run: [1, 2] } }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -29,7 +29,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim
-          script: SEED=${{ matrix.run }} python3 ci/diag.py
+          script: SEED=${{ matrix.run }} python3 ci/stress.py
       - if: always()
         run: |
           git config user.name ci && git config user.email ci@users.noreply.github.com
