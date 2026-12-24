@@ -32,7 +32,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import com.myagkov.whenthen.Nav
+import com.myagkov.whenthen.R
 import com.myagkov.whenthen.Screen
+import com.myagkov.whenthen.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -46,7 +48,7 @@ fun AppScreen(nav: Nav) {
     }
     var query by remember { mutableStateOf("") }
 
-    Page(title = "Який застосунок відкрити", onBack = { nav.back() }) { padding ->
+    Page(title = tr(R.string.which_app), onBack = { nav.back() }) { padding ->
         LazyColumn(
             Modifier.fillMaxSize().padding(padding).imePadding(),
             contentPadding = PaddingValues(16.dp),
@@ -55,12 +57,12 @@ fun AppScreen(nav: Nav) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("Пошук") },
+                    label = { Text(tr(R.string.search)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                 )
             }
-            if (apps == null) item { Hint("Завантажую список…") }
+            if (apps == null) item { Hint(tr(R.string.loading_list)) }
             items(
                 apps.orEmpty().filter { it.label.contains(query.trim(), ignoreCase = true) },
                 key = { it.pkg },

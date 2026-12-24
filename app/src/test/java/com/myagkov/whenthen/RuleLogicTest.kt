@@ -70,14 +70,8 @@ class RuleLogicTest {
         assertEquals(50, RuleLogic.RADII.first())
         assertEquals(10_000, RuleLogic.RADII.last())
         assertEquals(5000, RuleLogic.RADII[RuleLogic.radiusIndex(5000)])
-        assertEquals("5,5 км", RuleLogic.radiusText(5500))
-        assertEquals("10 км", RuleLogic.radiusText(10_000))
         assertEquals(RuleLogic.RADII.sorted().distinct(), RuleLogic.RADII)
         assertEquals(150, RuleLogic.RADII[RuleLogic.radiusIndex(150)])
-        assertEquals("150 м", RuleLogic.radiusText(150))
-        assertEquals("1 км", RuleLogic.radiusText(1000))
-        assertEquals("2,5 км", RuleLogic.radiusText(2500))
-        assertEquals("1,25 км", RuleLogic.radiusText(1250))
     }
 
     @Test fun parkedPoint() {
@@ -96,15 +90,8 @@ class RuleLogicTest {
         assertEquals(listOf(home.copy(id = 1), home.copy(id = 2, radius = 500)), merged)
     }
 
-    @Test fun ruleCount() {
-        assertEquals("в 1 правилі", RuleLogic.inRules(1))
-        assertEquals("у 2 правилах", RuleLogic.inRules(2))
-        assertEquals("у 11 правилах", RuleLogic.inRules(11))
-        assertEquals("у 21 правилі", RuleLogic.inRules(21))
-    }
-
     @Test fun cloneTurnsEventAround() {
-        val copy = Rule(id = 7, name = "Сів у машину", enabled = false, text = "Привіт").opposite()
+        val copy = Rule(id = 7, name = "Сів у машину", enabled = false, text = "Привіт").opposite("Сів у машину (копія)")
         assertEquals(0, copy.id)
         assertEquals(Trigger.DISCONNECT, copy.trigger)
         assertEquals("Сів у машину (копія)", copy.name)
@@ -135,7 +122,11 @@ class RuleLogicTest {
 
     @Test fun networkPlaceholder() = assertEquals("Дім", RuleLogic.fill("{мережа}", "Дім", ""))
 
+    @Test fun placeholdersInOtherLanguages() = assertEquals(
+        "Home 8:05 Home", RuleLogic.fill("{place} {час} {Ort}", "Home", "8:05")
+    )
+
     @Test fun placeholders() = assertEquals(
-        "Mazda о 08:05", RuleLogic.fill("{пристрій} о {час}", "Mazda", RuleLogic.clock(485))
+        "Mazda о 08:05", RuleLogic.fill("{пристрій} о {час}", "Mazda", "08:05")
     )
 }

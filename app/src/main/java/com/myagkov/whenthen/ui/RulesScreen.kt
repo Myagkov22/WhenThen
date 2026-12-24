@@ -48,27 +48,27 @@ import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
+import com.myagkov.whenthen.dateTimeText
+import com.myagkov.whenthen.errorText
 import com.myagkov.whenthen.event.Notifier
 import com.myagkov.whenthen.event.Triggers
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.myagkov.whenthen.tr
 
 @Composable
 fun RulesScreen(nav: Nav) {
     val rules = Store.rules
     Page(
-        title = "Правила",
+        title = tr(R.string.rules),
         actions = {
             IconButton(onClick = { nav.screen = Screen.SETTINGS }) {
-                Icon(Icons.Filled.Settings, contentDescription = "Налаштування")
+                Icon(Icons.Filled.Settings, contentDescription = tr(R.string.settings))
             }
         },
         floating = {
             ExtendedFloatingActionButton(
                 onClick = { nav.edit(Rule()) },
-                icon = { Icon(Icons.Filled.Add, contentDescription = "Нове правило") },
-                text = { Text("Нове правило") },
+                icon = { Icon(Icons.Filled.Add, contentDescription = tr(R.string.new_rule)) },
+                text = { Text(tr(R.string.new_rule)) },
                 containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
             )
@@ -86,10 +86,9 @@ fun RulesScreen(nav: Nav) {
             item {
                 Hint(
                     if (rules.isEmpty()) {
-                        "Правил ще немає. Створіть перше: виберіть пристрій Bluetooth, мережу Wi-Fi або місце і напишіть, про що нагадати."
+                        tr(R.string.rules_empty)
                     } else {
-                        "Увімкнено ${rules.count { it.enabled }} з ${rules.size}. " +
-                            "Правила працюють, навіть коли застосунок закрито."
+                        tr(R.string.rules_count, rules.count { it.enabled }.toString(), rules.size.toString())
                     }
                 )
             }
@@ -97,7 +96,7 @@ fun RulesScreen(nav: Nav) {
             val recent = Store.log.filter { !it.system }.take(3)
             if (recent.isNotEmpty()) {
                 item {
-                    SectionTitle("Останні спрацювання")
+                    SectionTitle(tr(R.string.recent))
                     recent.forEach { LogLine(it) }
                 }
             }
@@ -113,9 +112,9 @@ private fun RuleCard(rule: Rule, nav: Nav) {
     var askDelete by remember { mutableStateOf(false) }
     if (askDelete) {
         Confirm(
-            title = "Видалити правило?",
-            text = "Правило «${rule.name}» зникне назавжди.",
-            yes = "Видалити",
+            title = tr(R.string.delete_rule_q),
+            text = tr(R.string.delete_rule_text, rule.name),
+            yes = tr(R.string.delete),
             onYes = {
                 askDelete = false
                 Notifier.cancel(context, rule.id)
@@ -127,22 +126,22 @@ private fun RuleCard(rule: Rule, nav: Nav) {
     }
     Panel(
         Modifier.combinedClickable(
-            onClickLabel = "Змінити правило",
-            onLongClickLabel = "Клонувати або видалити",
+            onClickLabel = tr(R.string.edit_rule),
+            onLongClickLabel = tr(R.string.clone_or_delete),
             onLongClick = { menu = true },
             onClick = { nav.edit(rule) },
         )
     ) {
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
-                text = { Text("Клонувати") },
+                text = { Text(tr(R.string.clone)) },
                 onClick = {
                     menu = false
                     nav.clone(rule)
                 },
             )
             DropdownMenuItem(
-                text = { Text("Видалити") },
+                text = { Text(tr(R.string.delete)) },
                 onClick = {
                     menu = false
                     askDelete = true
@@ -154,15 +153,13 @@ private fun RuleCard(rule: Rule, nav: Nav) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(rule.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium)
                 Hint(
-                    Store.sourceName(rule) + " · " + when (rule.trigger) {
-                        Trigger.CONNECT -> if (rule.source == Source.PLACE) "вхід" else "підключення"
-                        Trigger.DISCONNECT -> if (rule.source == Source.PLACE) "вихід" else "відключення"
-                    } + if (rule.once) " · разове" else ""
+                    Store.sourceName(rule) + " · " + eventText(rule.source, rule.trigger) +
+                        if (rule.once) " · " + tr(R.string.one_time) else ""
                 )
                 Text(
                     listOfNotNull(
-                        if (rule.hasPush) "Пуш: «${rule.text.ifBlank { rule.title }}»" else null,
-                        if (rule.appPackage.isNotEmpty()) "Відкрити: ${rule.appLabel}" else null,
+                        if (rule.hasPush) tr(R.string.card_push, rule.text.ifBlank { rule.title }) else null,
+                        if (rule.appPackage.isNotEmpty()) tr(R.string.card_open, rule.appLabel) else null,
                     ).joinToString("\n"),
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (rule.enabled) {
@@ -183,7 +180,7 @@ private fun RuleCard(rule: Rule, nav: Nav) {
                         Store.setActive(rule.id, false)
                     }
                 },
-                modifier = Modifier.semantics { contentDescription = "Правило «${rule.name}»" },
+                modifier = Modifier.semantics { contentDescription = tr(R.string.rule_named, rule.name) },
             )
         }
     }
@@ -212,9 +209,9 @@ private fun ParkingCard(nav: Nav, car: Car) {
             Column(Modifier.weight(1f)) {
                 Text(car.name, style = MaterialTheme.typography.titleMedium)
                 Hint(
-                    if (parked != null) "Припарковано ${parkedAt(parked.time)} · " +
-                        if (parked.accuracy > RuleLogic.ROUGH_METERS) "приблизно, ±${parked.accuracy} м" else "показати на карті"
-                    else "Місце збережеться, коли машина від’єднається"
+                    if (parked != null) tr(R.string.parked, dateTimeText(parked.time)) + " · " +
+                        if (parked.accuracy > RuleLogic.ROUGH_METERS) tr(R.string.approx, errorText(parked.accuracy)) else tr(R.string.show_on_map)
+                    else tr(R.string.will_be_saved)
                 )
             }
         }
@@ -237,12 +234,11 @@ private fun PermissionBanner(nav: Nav) {
     if (missing.isEmpty()) return
     Panel {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Потрібні дозволи", style = MaterialTheme.typography.titleMedium)
+            Text(tr(R.string.permissions_needed), style = MaterialTheme.typography.titleMedium)
             Hint(
-                "«Пристрої поблизу» – щоб бачити підключення Bluetooth, " +
-                    "«Сповіщення» – щоб показувати нагадування. Без них правила не спрацюють."
+                tr(R.string.permissions_text)
             )
-            Button(onClick = { launcher.launch(missing.toTypedArray()) }) { Text("Дозволити") }
+            Button(onClick = { launcher.launch(missing.toTypedArray()) }) { Text(tr(R.string.allow)) }
         }
     }
 }
@@ -250,7 +246,7 @@ private fun PermissionBanner(nav: Nav) {
 @Composable
 fun LogLine(entry: LogEntry) {
     val time = remember(entry.time) {
-        SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(Date(entry.time))
+        dateTimeText(entry.time)
     }
     Hint("$time · «${entry.rule}» · ${entry.what}", Modifier.fillMaxWidth().padding(vertical = 4.dp))
 }

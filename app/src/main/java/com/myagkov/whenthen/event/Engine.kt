@@ -6,12 +6,14 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
+import com.myagkov.whenthen.R
 import com.myagkov.whenthen.data.Decision
 import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
+import com.myagkov.whenthen.tr
 import java.time.LocalDateTime
 import java.time.ZoneId
 
@@ -19,19 +21,19 @@ import java.time.ZoneId
 object Engine {
     fun onBluetooth(context: Context, address: String, connected: Boolean) =
         handle(
-            context, connected, "пристрій від’єднався", address,
+            context, connected, tr(R.string.gone_device), address,
             { rule -> rule.devices.firstOrNull { it.address == address }?.name.orEmpty() },
         ) { rule -> rule.source == Source.BLUETOOTH && rule.devices.any { it.address == address } }
 
     /** [Store.present] на цей момент уже оновлено. */
     fun onWifi(context: Context, ssid: String, connected: Boolean) =
-        handle(context, connected, "мережі вже немає", "", { ssid }) {
+        handle(context, connected, tr(R.string.gone_network), "", { ssid }) {
             it.source == Source.WIFI && RuleLogic.groupChanged(it.networks, ssid, Store.present)
         }
 
     fun onPlace(context: Context, placeId: Int, entered: Boolean) =
         handle(
-            context, entered, "ви вийшли із зони", "place$placeId",
+            context, entered, tr(R.string.gone_place), "place$placeId",
             { Store.place(placeId)?.name.orEmpty() },
         ) { it.source == Source.PLACE && placeId in it.places }
 
@@ -58,14 +60,14 @@ object Engine {
                 Notifier.cancel(context, rule.id)
                 Store.setActive(rule.id, false)
                 Store.setLastFired(rule.id, key, 0)
-                Store.addLog(rule, "сповіщення прибрано: $gone")
+                Store.addLog(rule, tr(R.string.log_removed, gone))
             }
             if (!rule.enabled || rule.trigger != event) return@forEach
 
             when (RuleLogic.decide(rule, Store.lastFired(rule.id, key), now, LocalDateTime.now())) {
                 Decision.DUPLICATE -> Unit
-                Decision.COOLDOWN -> Store.addLog(rule, "пропущено: минуло менше ніж 10 хвилин")
-                Decision.OUT_OF_WINDOW -> Store.addLog(rule, "пропущено: поза проміжком часу")
+                Decision.COOLDOWN -> Store.addLog(rule, tr(R.string.log_cooldown))
+                Decision.OUT_OF_WINDOW -> Store.addLog(rule, tr(R.string.log_window))
                 Decision.FIRE -> {
                     Store.setLastFired(rule.id, key, now)
                     Store.setFiredBy(rule.id, key, name(rule), now)
@@ -83,26 +85,26 @@ object Engine {
 
     private fun fire(context: Context, rule: Rule) {
         val opened = rule.autoOpen && open(context, rule)
-        if (opened) Store.addLog(rule, "відкрито ${rule.appLabel}")
+        if (opened) Store.addLog(rule, tr(R.string.log_opened, rule.appLabel))
         // Правило лише для запуску обходиться без пуша, якщо запуск удався.
         if (opened && !rule.hasPush) return
         if (Notifier.show(context, rule)) {
             Store.setActive(rule.id, true)
-            Store.addLog(rule, "сповіщення показано")
+            Store.addLog(rule, tr(R.string.log_shown))
         } else {
-            Store.addLog(rule, "не показано: сповіщення заборонені")
+            Store.addLog(rule, tr(R.string.log_not_shown))
         }
     }
 
     /** З фону Android дозволяє відкривати вікна лише з дозволом «поверх інших». */
     private fun open(context: Context, rule: Rule): Boolean {
         if (!Settings.canDrawOverlays(context)) {
-            Store.addLog(rule, "${rule.appLabel} не відкрито: немає дозволу «поверх інших застосунків»")
+            Store.addLog(rule, tr(R.string.log_no_overlay, rule.appLabel))
             return false
         }
         val intent = launchIntent(context, rule)
         val ok = intent != null && runCatching { context.startActivity(intent) }.isSuccess
-        if (!ok) Store.addLog(rule, "${rule.appLabel} не вдалося відкрити")
+        if (!ok) Store.addLog(rule, tr(R.string.log_open_failed, rule.appLabel))
         return ok
     }
 
