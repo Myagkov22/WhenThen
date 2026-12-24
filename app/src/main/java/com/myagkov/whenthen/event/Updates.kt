@@ -1,0 +1,242 @@
+package com.myagkov.whenthen.event
+
+import android.app.AlarmManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.IntentCompat
+import androidx.core.content.pm.PackageInfoCompat
+import com.myagkov.whenthen.data.Store
+import java.io.InputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
+import java.util.concurrent.Executors
+import org.json.JSONObject
+
+data class Release(
+    val code: Long,
+    val title: String,
+    val notes: String,
+    val url: String,
+    val size: Long,
+    /** SHA-256 файлу, якщо GitHub його повідомив. */
+    val sha256: String,
+)
+
+sealed interface UpdateState {
+    data object Idle : UpdateState
+    data object Checking : UpdateState
+    data object Latest : UpdateState
+    data class Available(val release: Release) : UpdateState
+    data class Downloading(val release: Release, val percent: Int) : UpdateState
+    data object Installing : UpdateState
+    data class Failed(val message: String) : UpdateState
+}
+
+/**
+ * Оновлення з релізів на GitHub. Чужий файл не встановиться: Android приймає оновлення
+ * лише з тим самим ключем підпису.
+ */
+object Updates {
+    private const val LATEST = "https://api.github.com/repos/Myagkov22/WhenThen/releases/latest"
+    private const val PAUSE_MS = 6 * 60 * 60_000L
+
+    private val worker = Executors.newSingleThreadExecutor()
+    private val main = Handler(Looper.getMainLooper())
+
+    var state by mutableStateOf<UpdateState>(UpdateState.Idle)
+        private set
+
+    fun current(context: Context): Long =
+        PackageInfoCompat.getLongVersionCode(context.packageManager.getPackageInfo(context.packageName, 0))
+
+    /** Тиха перевірка при відкритті застосунку, не частіше ніж раз на 6 годин. */
+    fun checkSometimes(context: Context) {
+        val passed = System.currentTimeMillis() - Store.updateCheckedAt
+        if (state is UpdateState.Idle && (passed < 0 || passed > PAUSE_MS)) check(context, silent = true)
+    }
+
+    fun check(context: Context, silent: Boolean = false, onDone: (Release?) -> Unit = {}) {
+        val busy = state
+        if (busy is UpdateState.Checking || busy is UpdateState.Downloading || busy is UpdateState.Installing) {
+            return onDone(null)
+        }
+        state = UpdateState.Checking
+        val app = context.applicationContext
+        worker.execute {
+            val result = runCatching { latest() }
+            main.post {
+                val release = result.getOrNull()
+                state = when {
+                    release == null -> {
+                        Log.w("WhenThen", "Update check failed", result.exceptionOrNull())
+                        if (silent) UpdateState.Idle
+                        else UpdateState.Failed("Не вдалося перевірити. Спробуйте, коли буде інтернет.")
+                    }
+                    release.code > current(app) -> UpdateState.Available(release)
+                    else -> UpdateState.Latest
+                }
+                if (release != null) Store.updateCheckedAt = System.currentTimeMillis()
+                onDone((state as? UpdateState.Available)?.release)
+            }
+        }
+    }
+
+    private fun open(url: String): HttpURLConnection =
+        (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 10_000
+            readTimeout = 20_000
+            setRequestProperty("User-Agent", "WhenThen")
+        }
+
+    private fun latest(): Release {
+        val connection = open(LATEST)
+        try {
+            val json = JSONObject(connection.inputStream.bufferedReader().readText())
+            val assets = json.getJSONArray("assets")
+            val apk = (0 until assets.length()).map { assets.getJSONObject(it) }
+                .first { it.getString("name").endsWith(".apk") }
+            return Release(
+                // Номер збірки CI – це і є versionCode.
+                code = json.getString("tag_name").removePrefix("build-").toLong(),
+                title = apk.getString("name").removeSuffix(".apk").replace('-', ' '),
+                notes = json.optString("body").trim(),
+                url = apk.getString("browser_download_url"),
+                size = apk.getLong("size"),
+                sha256 = apk.optString("digest").removePrefix("sha256:").takeIf { it.length == 64 }.orEmpty(),
+            )
+        } finally {
+            connection.disconnect()
+        }
+    }
+
+    fun install(context: Context, release: Release) {
+        if (state is UpdateState.Downloading || state is UpdateState.Installing) return
+        state = UpdateState.Downloading(release, 0)
+        val app = context.applicationContext
+        worker.execute {
+            runCatching { download(app, release) }.onFailure {
+                Log.w("WhenThen", "Update failed", it)
+                main.post { state = UpdateState.Failed("Не вдалося завантажити оновлення. Спробуйте ще раз.") }
+            }
+        }
+    }
+
+    private fun download(context: Context, release: Release) {
+        val installer = context.packageManager.packageInstaller
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(context.packageName)
+            setSize(release.size)
+            // Перше оновлення Android попросить підтвердити, наступні може ставити без запитання.
+            if (Build.VERSION.SDK_INT >= 31) {
+                setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+            }
+        }
+        val id = installer.createSession(params)
+        try {
+            installer.openSession(id).use { session ->
+                val connection = open(release.url)
+                try {
+                    session.openWrite("app", 0, release.size).use { out ->
+                        val sha = copy(connection.inputStream, release) { out.write(it.first, 0, it.second) }
+                        check(release.sha256.isEmpty() || sha == release.sha256) { "Checksum mismatch" }
+                        session.fsync(out)
+                    }
+                } finally {
+                    connection.disconnect()
+                }
+                main.post { state = UpdateState.Installing }
+                val done = PendingIntent.getBroadcast(
+                    context, id, Intent(context, InstallReceiver::class.java),
+                    PendingIntent.FLAG_UPDATE_CURRENT or
+                        if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0,
+                )
+                session.commit(done.intentSender)
+            }
+        } catch (e: Exception) {
+            runCatching { installer.abandonSession(id) }
+            throw e
+        }
+    }
+
+    private fun copy(input: InputStream, release: Release, write: (Pair<ByteArray, Int>) -> Unit): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val buffer = ByteArray(64 * 1024)
+        var total = 0L
+        var shown = 0
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            write(buffer to count)
+            digest.update(buffer, 0, count)
+            total += count
+            val percent = (total * 100 / release.size.coerceAtLeast(1)).toInt().coerceAtMost(100)
+            if (percent != shown) {
+                shown = percent
+                main.post { state = UpdateState.Downloading(release, percent) }
+            }
+        }
+        return digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
+    fun failed(message: String) {
+        state = UpdateState.Failed(message)
+    }
+
+    /** Раз на добу, без пробудження телефона: коли він і так не спить. */
+    fun schedule(context: Context) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        val intent = PendingIntent.getBroadcast(
+            context, 0, Intent(context, UpdateReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        if (Store.updateNotify) {
+            alarms.setInexactRepeating(
+                AlarmManager.RTC, System.currentTimeMillis() + AlarmManager.INTERVAL_DAY,
+                AlarmManager.INTERVAL_DAY, intent,
+            )
+        } else {
+            alarms.cancel(intent)
+        }
+    }
+}
+
+/** Щоденна перевірка. Про кожну нову версію повідомляє один раз. */
+class UpdateReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        Updates.check(context, silent = true) { release ->
+            if (release != null && release.code > Store.updateNotified && Notifier.update(context, release)) {
+                Store.updateNotified = release.code
+            }
+            pending.finish()
+        }
+    }
+}
+
+/** Відповідь системи на встановлення. */
+class InstallReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION ->
+                IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java)
+                    ?.let { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+            PackageInstaller.STATUS_SUCCESS -> Unit
+            PackageInstaller.STATUS_FAILURE_ABORTED -> Updates.failed("Оновлення скасовано.")
+            PackageInstaller.STATUS_FAILURE_CONFLICT, PackageInstaller.STATUS_FAILURE_INCOMPATIBLE ->
+                Updates.failed("Android відхилив файл: інший підпис або несумісна версія.")
+            PackageInstaller.STATUS_FAILURE_STORAGE -> Updates.failed("Бракує місця на телефоні.")
+            else -> Updates.failed("Не вдалося встановити оновлення.")
+        }
+    }
+}

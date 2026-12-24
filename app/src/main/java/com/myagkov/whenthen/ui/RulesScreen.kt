@@ -78,6 +78,7 @@ fun RulesScreen(nav: Nav) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item { UpdatePanel(version = "", compact = true) }
             item { PermissionBanner(nav) }
             if (Store.needsLocation()) item { LocationAccess(nav) }
             items(Store.cars, key = { "car-${it.address}" }) { ParkingCard(nav, it) }

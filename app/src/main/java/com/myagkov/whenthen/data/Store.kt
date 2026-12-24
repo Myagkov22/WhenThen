@@ -56,6 +56,23 @@ object Store {
         cars = readCars()
     }
 
+    /** Стан перевірки оновлень. */
+    var updateCheckedAt: Long
+        get() = prefs.getLong("updateCheckedAt", 0)
+        set(value) {
+            prefs.edit().putLong("updateCheckedAt", value).commit()
+        }
+    var updateNotified: Long
+        get() = prefs.getLong("updateNotified", 0)
+        set(value) {
+            prefs.edit().putLong("updateNotified", value).commit()
+        }
+    var updateNotify: Boolean
+        get() = prefs.getBoolean("updateNotify", true)
+        set(value) {
+            prefs.edit().putBoolean("updateNotify", value).commit()
+        }
+
     fun updateQuiet(hours: QuietHours) {
         quiet = hours
         prefs.edit().putBoolean("quiet", hours.enabled)

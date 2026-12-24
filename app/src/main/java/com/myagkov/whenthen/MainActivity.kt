@@ -17,6 +17,7 @@ import com.myagkov.whenthen.data.Rule
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Notifier
 import com.myagkov.whenthen.event.Triggers
+import com.myagkov.whenthen.event.Updates
 import com.myagkov.whenthen.ui.AppScreen
 import com.myagkov.whenthen.ui.AppTheme
 import com.myagkov.whenthen.ui.DeviceScreen
@@ -118,6 +119,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         nav.resumed++
         Triggers.sync(this)
+        Updates.checkSometimes(this)
     }
 
     /** Натиснули на звичайне сповіщення: воно зникає, отже нагадування побачили. */

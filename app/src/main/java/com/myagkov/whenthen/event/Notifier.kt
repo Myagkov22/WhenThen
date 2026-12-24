@@ -28,6 +28,7 @@ object Notifier {
     private const val QUIET = "reminders_quiet"
     private const val MONITOR = "monitor"
     const val MONITOR_ID = 2_000_000
+    private const val UPDATE_ID = 3_000_000
     private const val TEST_ID = 1_000_000
     private const val SNOOZE_MS = 5 * 60_000L
 
@@ -128,6 +129,24 @@ object Notifier {
                 .setDeleteIntent(action(context, ActionReceiver.SWIPED, id))
         }
         NotificationManagerCompat.from(context).notify(id, builder.build())
+        return true
+    }
+
+    @SuppressLint("MissingPermission")
+    fun update(context: Context, release: Release): Boolean {
+        if (!allowed(context)) return false
+        val open = PendingIntent.getActivity(
+            context, UPDATE_ID, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+        )
+        val notification = NotificationCompat.Builder(context, QUIET)
+            .setSmallIcon(R.drawable.ic_bell)
+            .setColor(0xFF00658E.toInt())
+            .setContentTitle("Є нова версія: ${release.title}")
+            .setContentText("Торкніться, щоб оновити")
+            .setContentIntent(open)
+            .setAutoCancel(true)
+            .build()
+        NotificationManagerCompat.from(context).notify(UPDATE_ID, notification)
         return true
     }
 

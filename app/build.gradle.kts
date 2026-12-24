@@ -15,13 +15,14 @@ android {
         // Карта має нативний код. Лише arm64, інакше APK був би вчетверо більшим.
         ndk { abiFilters += "arm64-v8a" }
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.5"
+        versionName = "0.6"
     }
 
     signingConfigs {
         create("app") {
-            // Ключ лежить у репозиторії, щоб кожна збірка з CI ставилася поверх
-            // попередньої без втрати даних. Для публікації в Play замініть його на свій.
+            // Старий ключ. Його видно всім, тому сам він нічого не доводить: CI перепідписує
+            // APK справжнім ключем із GitHub Secrets (ci/sign.sh), а signing.lineage дозволяє
+            // старим версіям оновитися на нього без перевстановлення.
             storeFile = file("whenthen.keystore")
             storePassword = "whenthen123"
             keyAlias = "whenthen"

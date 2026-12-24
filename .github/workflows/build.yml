@@ -29,6 +29,39 @@ jobs:
           script: python3 ci/smoke.py
       - if: always()
         run: |
-          git config user.name ci && git config user.email ci@users.noreply.github.com
-          git checkout --orphan emulator-shots && git reset -q
-          git add -f shots && git commit -qm shots && git push -f origin emulator-shots
+          chmod +x gradlew
+          ./gradlew testReleaseUnitTest assembleRelease --stacktrace
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$VERSION"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          cp app/build/outputs/apk/release/app-release.apk "WhenThen-$VERSION.apk"
+
+      - name: Sign with the real key
+        env:
+          SIGNING_KEY_B64: ${{ secrets.SIGNING_KEY_B64 }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEY_B64" ] || [ -z "$SIGNING_KEY_PASSWORD" ]; then
+            echo "::warning::Немає SIGNING_KEY_B64 або SIGNING_KEY_PASSWORD: реліз не створюємо"
+            exit 0
+          fi
+          printf '%s' "$SIGNING_KEY_B64" | base64 -di > "$RUNNER_TEMP/key.p12"
+          KEY="$RUNNER_TEMP/key.p12" bash ci/sign.sh "WhenThen-$VERSION.apk"
+          rm "$RUNNER_TEMP/key.p12"
+          echo "SIGNED=yes" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: env.SIGNED == 'yes'
+        with:
+          name: WhenThen-apk
+          path: WhenThen-${{ env.VERSION }}.apk
+
+      - name: Publish release
+        if: env.SIGNED == 'yes'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: WhenThen ${{ env.VERSION }} – збірка ${{ github.run_number }}
+          body: ${{ github.event.head_commit.message }}
+          files: WhenThen-${{ env.VERSION }}.apk
+          make_latest: true
