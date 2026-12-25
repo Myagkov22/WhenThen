@@ -91,8 +91,11 @@ j=json.loads(txt); check('file content',len(j['rules'])==5 and len(j['places'])=
 base_=f.split('/')[-1]; json.dump({'a':1},open('bad.json','w')); adb('push','bad.json','/sdcard/Download/broken.json'); sh('content call --uri content://media --method scan_file --arg /sdcard/Download/broken.json >/dev/null 2>&1; am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Download/broken.json')
 def pick(name):
     panel(); tap('Restore',scroll=False); time.sleep(6); shot('picker')
-    if not tap(name,exact=False,scroll=False):
-        tap('Show roots',scroll=False); time.sleep(2); tap('Downloads',scroll=False); time.sleep(3); shot('roots'); tap(name,exact=False)
+    for q in range(3):
+        c=[n for n in nodes() if n[0]==name]
+        if c: break
+        tap('Show roots',scroll=False); tap('Downloads',scroll=False); time.sleep(3); shot('roots')
+    a=c[0]; sh(f'input tap {(int(a[2])+int(a[4]))//2} {(int(a[3])+int(a[5]))//2}'); print('file',a)
     time.sleep(4)
 # скасування нічого не змінює
 pick(base_); shot('confirm'); check('confirm shown',has('Restore from this backup?')); check('counts',any('Rules: 5, places: 1, cars: 1' in t for t,*_ in nodes())); tap('Cancel',scroll=False); check('cancel keeps',names()==before)
@@ -104,7 +107,7 @@ check('snooze dropped',not pref('snooze_1')); check('fences moved',until(lambda:
 sh(f'am force-stop {P}; rm {F}*'); start(); check('empty',names()==[]); sh(f'am force-stop {P}')
 pick(base_); tap('Restore',scroll=False); time.sleep(5); check('restored clean',names()==before,names()); check('places same',[(p['name'],p['lat'],p['lon'],p['radius']) for p in json.loads(pref('places'))]==pl); check('cars',json.loads(pref('cars'))[0]['name']=='Mazda',pref('cars'))
 check('fence set',until(lambda:'|50.45' in pref('fences'),60),pref('fences')); start(); shot('home-after')
-a=names(); pick('broken'); shot('broken'); check('broken refused',not has('Restore from this backup?') and names()==a)
+a=names(); pick('broken.json'); shot('broken'); check('broken refused',not has('Restore from this backup?') and names()==a)
 sh(f'am force-stop {P}'); start(); check('after restart',names()==before)
 c=sh('logcat -d -b crash'); check('no crashes',P not in c,c[-3000:])
 print('TOTAL FAIL',len(bad),bad)
