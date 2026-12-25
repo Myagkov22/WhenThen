@@ -1,6 +1,10 @@
 package com.myagkov.whenthen.ui
 
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -12,15 +16,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.myagkov.whenthen.R
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 import org.maplibre.android.MapLibre
 import org.maplibre.android.camera.CameraUpdateFactory
 import org.maplibre.android.geometry.LatLng
+import org.maplibre.android.geometry.LatLngBounds
 import org.maplibre.android.maps.MapLibreMap
 import org.maplibre.android.maps.MapView
 import org.maplibre.android.maps.Style
@@ -28,6 +35,7 @@ import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.FillLayer
 import org.maplibre.android.style.layers.LineLayer
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonOptions
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Point
@@ -38,8 +46,11 @@ private const val STYLE = "https://tiles.openfreemap.org/styles/liberty"
 
 data class Spot(val lat: Double, val lon: Double)
 
-/** Куди перевести камеру. Нове значення – новий рух. */
-data class Look(val spot: Spot, val zoom: Double)
+/** Куди перевести камеру. Нове значення – новий рух. Якщо є [other], показуємо обидві точки. */
+data class Look(val spot: Spot, val zoom: Double, val other: Spot? = null)
+
+private val BLUE = Color.rgb(0, 101, 142)
+private val ME = Color.rgb(26, 115, 232)
 
 @Composable
 fun MapCanvas(
@@ -47,6 +58,9 @@ fun MapCanvas(
     point: Spot?,
     radius: Int,
     modifier: Modifier = Modifier,
+    /** Де людина зараз. Тоді [point] – машина, і вона позначена знаком «P». */
+    me: Spot? = null,
+    parking: Boolean = false,
     onTap: ((Spot) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -54,6 +68,7 @@ fun MapCanvas(
     val tap by rememberUpdatedState(onTap)
     var map by remember { mutableStateOf<MapLibreMap?>(null) }
     var style by remember { mutableStateOf<Style?>(null) }
+    var touched by remember { mutableStateOf(false) }
     val view = remember {
         MapLibre.getInstance(context)
         MapView(context).apply { onCreate(null) }
@@ -72,30 +87,38 @@ fun MapCanvas(
         lifecycle.addObserver(observer)
         view.getMapAsync { ready ->
             ready.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(look.spot.lat, look.spot.lon), look.zoom))
+            ready.addOnCameraMoveStartedListener { reason ->
+                if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE) touched = true
+            }
             ready.addOnMapClickListener { at ->
                 tap?.invoke(Spot(at.latitude, at.longitude))
                 true
             }
             ready.setStyle(Style.Builder().fromUri(STYLE)) { loaded ->
-                val blue = Color.rgb(0, 101, 142)
                 loaded.addSource(GeoJsonSource("zone", GeoJsonOptions().withTolerance(0f)))
                 loaded.addSource(GeoJsonSource("point"))
                 loaded.addLayer(
                     FillLayer("zone-fill", "zone")
-                        .withProperties(PropertyFactory.fillColor(blue), PropertyFactory.fillOpacity(0.2f))
+                        .withProperties(PropertyFactory.fillColor(BLUE), PropertyFactory.fillOpacity(0.2f))
                 )
                 loaded.addLayer(
                     LineLayer("zone-line", "zone")
-                        .withProperties(PropertyFactory.lineColor(blue), PropertyFactory.lineWidth(2f))
+                        .withProperties(PropertyFactory.lineColor(BLUE), PropertyFactory.lineWidth(2f))
                 )
-                loaded.addLayer(
-                    CircleLayer("point-dot", "point").withProperties(
-                        PropertyFactory.circleColor(blue),
-                        PropertyFactory.circleRadius(8f),
-                        PropertyFactory.circleStrokeColor(Color.WHITE),
-                        PropertyFactory.circleStrokeWidth(3f),
+                loaded.addSource(GeoJsonSource("me"))
+                if (parking) {
+                    loaded.addImage("parking", parkingSign(context))
+                    loaded.addLayer(
+                        SymbolLayer("point-sign", "point").withProperties(
+                            PropertyFactory.iconImage("parking"),
+                            PropertyFactory.iconAllowOverlap(true),
+                            PropertyFactory.iconIgnorePlacement(true),
+                        )
                     )
-                )
+                } else {
+                    loaded.addLayer(dot("point", BLUE))
+                }
+                loaded.addLayer(dot("me", ME))
                 style = loaded
             }
             map = ready
@@ -111,7 +134,21 @@ fun MapCanvas(
     }
 
     LaunchedEffect(map, look) {
-        map?.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(look.spot.lat, look.spot.lon), look.zoom))
+        val ready = map ?: return@LaunchedEffect
+        val other = look.other
+        if (other == null) {
+            ready.animateCamera(CameraUpdateFactory.newLatLngZoom(LatLng(look.spot.lat, look.spot.lon), look.zoom))
+        } else if (!touched) {
+            // Карту вже рухали самі – не відбираємо її.
+            val bounds = LatLngBounds.Builder()
+                .include(LatLng(look.spot.lat, look.spot.lon)).include(LatLng(other.lat, other.lon)).build()
+            val edge = (56 * context.resources.displayMetrics.density).toInt()
+            val camera = ready.getCameraForLatLngBounds(bounds, intArrayOf(edge, edge, edge, edge))
+                ?: return@LaunchedEffect
+            val center = camera.target ?: return@LaunchedEffect
+            // Коли людина біля самої машини, без межі карта наблизилася б упритул.
+            ready.animateCamera(CameraUpdateFactory.newLatLngZoom(center, camera.zoom.coerceAtMost(look.zoom)))
+        }
     }
     LaunchedEffect(style, point, radius) {
         val ready = style ?: return@LaunchedEffect
@@ -120,7 +157,36 @@ fun MapCanvas(
         ready.getSourceAs<GeoJsonSource>("zone")?.setGeoJson(circle(at, radius))
     }
 
+    LaunchedEffect(style, me) {
+        val at = me ?: return@LaunchedEffect
+        style?.getSourceAs<GeoJsonSource>("me")?.setGeoJson(Point.fromLngLat(at.lon, at.lat))
+    }
+
     AndroidView(factory = { view }, modifier = modifier)
+}
+
+private fun dot(source: String, color: Int) = CircleLayer("$source-dot", source).withProperties(
+    PropertyFactory.circleColor(color),
+    PropertyFactory.circleRadius(8f),
+    PropertyFactory.circleStrokeColor(Color.WHITE),
+    PropertyFactory.circleStrokeWidth(3f),
+)
+
+/** Той самий знак «P», що й на головному екрані, на білому тлі. */
+private fun parkingSign(context: Context): Bitmap {
+    val density = context.resources.displayMetrics.density
+    val size = (34 * density).toInt()
+    val inset = (2 * density).toInt()
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val white = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    canvas.drawRoundRect(0f, 0f, size.toFloat(), size.toFloat(), 8 * density, 8 * density, white)
+    ContextCompat.getDrawable(context, R.drawable.ic_parking_saved)!!.mutate().apply {
+        setTint(BLUE)
+        setBounds(inset, inset, size - inset, size - inset)
+        draw(canvas)
+    }
+    return bitmap
 }
 
 private fun circle(center: Spot, meters: Int): Polygon {

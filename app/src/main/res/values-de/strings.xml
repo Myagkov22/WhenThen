@@ -161,6 +161,7 @@
     <string name="where_car">Wo ist das Auto</string>
     <string name="forget">Vergessen</string>
     <string name="spot_not_saved">Noch kein Parkplatz gespeichert.</string>
+    <string name="to_car">%1$s Luftlinie bis zum Auto</string>
     <string name="parked_detail">Geparkt: %1$s. Der Kreis zeigt die mögliche Abweichung: etwa %2$s.</string>
     <string name="parked_rough">Der Ort ist ungefähr: Das Satellitensignal war schwach, etwa in einer Tiefgarage.</string>
     <string name="no_maps">Keine Karten-App gefunden</string>

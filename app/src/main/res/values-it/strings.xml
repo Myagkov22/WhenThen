@@ -161,6 +161,7 @@
     <string name="where_car">Dov’è l’auto</string>
     <string name="forget">Dimentica</string>
     <string name="spot_not_saved">Nessuna posizione ancora salvata.</string>
+    <string name="to_car">%1$s fino all’auto in linea d’aria</string>
     <string name="parked_detail">Parcheggiata: %1$s. Il cerchio mostra il possibile errore: circa %2$s.</string>
     <string name="parked_rough">La posizione è approssimativa: il segnale satellitare era debole, ad esempio in un parcheggio sotterraneo.</string>
     <string name="no_maps">Nessuna app di mappe</string>

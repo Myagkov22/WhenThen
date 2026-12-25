@@ -161,6 +161,7 @@
     <string name="where_car">Où est la voiture</string>
     <string name="forget">Oublier</string>
     <string name="spot_not_saved">Aucune place enregistrée pour l’instant.</string>
+    <string name="to_car">%1$s jusqu’à la voiture à vol d’oiseau</string>
     <string name="parked_detail">Garée : %1$s. Le cercle indique la marge d’erreur : environ %2$s.</string>
     <string name="parked_rough">La place est approximative : le signal satellite était faible, par exemple dans un parking souterrain.</string>
     <string name="no_maps">Aucune appli de cartes</string>

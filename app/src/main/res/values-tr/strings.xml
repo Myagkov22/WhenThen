@@ -161,6 +161,7 @@
     <string name="where_car">Araba nerede</string>
     <string name="forget">Unut</string>
     <string name="spot_not_saved">Henüz kayıtlı yer yok.</string>
+    <string name="to_car">Arabaya kuş uçuşu %1$s</string>
     <string name="parked_detail">Park edildi: %1$s. Daire olası hatayı gösterir: yaklaşık %2$s.</string>
     <string name="parked_rough">Yer yaklaşıktır: uydu sinyali zayıftı, örneğin kapalı otoparkta.</string>
     <string name="no_maps">Harita uygulaması yok</string>

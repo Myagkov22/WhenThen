@@ -161,6 +161,7 @@
     <string name="where_car">Dónde está el coche</string>
     <string name="forget">Olvidar</string>
     <string name="spot_not_saved">Aún no hay ningún lugar guardado.</string>
+    <string name="to_car">%1$s hasta el coche en línea recta</string>
     <string name="parked_detail">Aparcado: %1$s. El círculo muestra el posible error: unos %2$s.</string>
     <string name="parked_rough">El lugar es aproximado: la señal de los satélites era débil, por ejemplo en un aparcamiento subterráneo.</string>
     <string name="no_maps">No hay ninguna aplicación de mapas</string>

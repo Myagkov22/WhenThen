@@ -161,6 +161,7 @@
     <string name="where_car">Kde je auto</string>
     <string name="forget">Zapomenout</string>
     <string name="spot_not_saved">Zatím není uloženo žádné místo.</string>
+    <string name="to_car">K autu %1$s vzdušnou čarou</string>
     <string name="parked_detail">Zaparkováno: %1$s. Kruh ukazuje možnou odchylku: asi %2$s.</string>
     <string name="parked_rough">Místo je přibližné: signál satelitů byl slabý, například v podzemních garážích.</string>
     <string name="no_maps">Žádná aplikace s mapami</string>

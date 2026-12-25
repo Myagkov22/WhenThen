@@ -161,6 +161,7 @@
     <string name="where_car">Де машина</string>
     <string name="forget">Забути</string>
     <string name="spot_not_saved">Місце ще не збережено.</string>
+    <string name="to_car">До машини %1$s по прямій</string>
     <string name="parked_detail">Припарковано %1$s. Коло показує похибку: близько %2$s.</string>
     <string name="parked_rough">Місце приблизне: супутники було погано видно, наприклад на підземному паркінгу.</string>
     <string name="no_maps">Немає застосунку з картами</string>

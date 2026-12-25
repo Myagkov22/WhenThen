@@ -161,6 +161,7 @@
     <string name="where_car">Unde e mașina</string>
     <string name="forget">Uită</string>
     <string name="spot_not_saved">Încă nu este salvat niciun loc.</string>
+    <string name="to_car">%1$s până la mașină în linie dreaptă</string>
     <string name="parked_detail">Parcată: %1$s. Cercul arată eroarea posibilă: circa %2$s.</string>
     <string name="parked_rough">Locul este aproximativ: semnalul sateliților era slab, de exemplu într-o parcare subterană.</string>
     <string name="no_maps">Nicio aplicație de hărți</string>

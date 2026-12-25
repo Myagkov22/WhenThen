@@ -161,6 +161,7 @@
     <string name="where_car">Gdzie jest auto</string>
     <string name="forget">Zapomnij</string>
     <string name="spot_not_saved">Miejsce nie zostało jeszcze zapisane.</string>
+    <string name="to_car">Do auta %1$s w linii prostej</string>
     <string name="parked_detail">Zaparkowano: %1$s. Okrąg pokazuje możliwy błąd: około %2$s.</string>
     <string name="parked_rough">Miejsce jest przybliżone: sygnał satelitarny był słaby, na przykład na parkingu podziemnym.</string>
     <string name="no_maps">Brak aplikacji z mapami</string>

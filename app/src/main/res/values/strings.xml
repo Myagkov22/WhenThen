@@ -162,6 +162,7 @@
     <string name="where_car">Where’s the car</string>
     <string name="forget">Forget</string>
     <string name="spot_not_saved">No spot saved yet.</string>
+    <string name="to_car">%1$s to the car in a straight line</string>
     <string name="parked_detail">Parked %1$s. The circle shows the possible error: about %2$s.</string>
     <string name="parked_rough">The spot is approximate: the satellite signal was weak, for example in underground parking.</string>
     <string name="no_maps">No map app found</string>

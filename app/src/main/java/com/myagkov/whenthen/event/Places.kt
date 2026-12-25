@@ -219,6 +219,25 @@ object Locations {
         return { if (running) stop() }
     }
 
+    /** Де людина зараз, доки не викличуть повернену дію. Лише для відкритого екрана: GPS працює весь час. */
+    @SuppressLint("MissingPermission")
+    fun follow(context: Context, onFix: (Location) -> Unit): () -> Unit {
+        if (!allowed(context)) return {}
+        val client = LocationServices.getFusedLocationProviderClient(context)
+        val started = SystemClock.elapsedRealtimeNanos()
+        val callback = object : LocationCallback() {
+            override fun onLocationResult(result: LocationResult) {
+                val fix = result.lastLocation ?: return
+                // Збережений раніше вимір може бути з іншого місця.
+                if ((fix.elapsedRealtimeNanos - started) / 1e9f > -30) onFix(fix)
+            }
+        }
+        val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 2_000).build()
+        client.requestLocationUpdates(request, callback, Looper.getMainLooper())
+            .addOnFailureListener { Log.w("WhenThen", "Location is not followed", it) }
+        return { client.removeLocationUpdates(callback) }
+    }
+
     /** Поточне місце або останнє відоме, якщо воно не старше 10 хвилин (наприклад, підземний паркінг). */
     @SuppressLint("MissingPermission")
     fun now(context: Context, onResult: (Location?) -> Unit) {
