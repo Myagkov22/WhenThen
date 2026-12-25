@@ -254,9 +254,9 @@ object Store {
      */
     fun restore(backup: Backup) {
         rules.forEach { delete(it.id) }
-        places = emptyList()
+        val old = places.map { it.id }
         val ids = backup.places.associate { it.id to savePlace(it.copy(id = 0)).id }
-        writePlaces()
+        old.forEach(::deletePlace)
         backup.rules.forEach { rule -> save(rule.copy(id = 0, places = rule.places.mapNotNull(ids::get))) }
         updateCars(backup.cars)
         updateQuiet(backup.quiet)
