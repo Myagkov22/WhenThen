@@ -14,11 +14,18 @@ data class LogEntry(val time: Long, val rule: String, val what: String, val syst
 /** Правила, журнал і стан нагадувань. Усі виклики – з головного потоку. */
 object Store {
     private const val LOG_LIMIT = 200
+    const val LIGHT = "light"
+    const val DARK = "dark"
+
     private lateinit var prefs: SharedPreferences
 
     var rules by mutableStateOf<List<Rule>>(emptyList())
         private set
     var log by mutableStateOf<List<LogEntry>>(emptyList())
+        private set
+
+    /** Тема застосунку: порожня – як у телефоні, [LIGHT] або [DARK]. */
+    var theme by mutableStateOf("")
         private set
 
     var quiet by mutableStateOf(QuietHours())
@@ -54,6 +61,7 @@ object Store {
             writeRules()
         }
         log = array("log").map { LogEntry(it.getLong("t"), it.getString("r"), it.getString("w"), it.optBoolean("s")) }
+        theme = prefs.getString("theme", "").orEmpty()
         val hours = QuietHours()
         quiet = QuietHours(
             prefs.getBoolean("quiet", hours.enabled),
@@ -101,6 +109,11 @@ object Store {
         set(value) {
             prefs.edit().putBoolean("updateNotify", value).commit()
         }
+
+    fun updateTheme(value: String) {
+        theme = value
+        prefs.edit().putString("theme", value).commit()
+    }
 
     fun updateQuiet(hours: QuietHours) {
         quiet = hours

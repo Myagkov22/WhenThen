@@ -131,8 +131,6 @@
     <string name="card_push">Lembrete: “%1$s”</string>
     <string name="card_open">Abrir: %1$s</string>
     <string name="parked">Estacionado: %1$s</string>
-    <string name="approx">aproximado, %1$s</string>
-    <string name="show_on_map">ver no mapa</string>
     <string name="will_be_saved">O local será salvo quando o carro se desconectar</string>
     <string name="permissions_needed">Permissões necessárias</string>
     <string name="permissions_text">“Dispositivos por perto” para detectar conexões Bluetooth e “Notificações” para mostrar lembretes. Sem elas, as regras não funcionam.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Caixa de som</string>
     <string name="kind_watch">Relógio</string>
     <string name="kind_other">Dispositivo Bluetooth</string>
+    <string name="theme">Tema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
     <string name="language">Idioma</string>
     <string name="language_phone">Igual ao telefone</string>
     <plurals name="in_rules">

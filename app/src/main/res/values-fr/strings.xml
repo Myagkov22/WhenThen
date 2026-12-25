@@ -131,8 +131,6 @@
     <string name="card_push">Rappel : « %1$s »</string>
     <string name="card_open">Ouvrir : %1$s</string>
     <string name="parked">Garée : %1$s</string>
-    <string name="approx">approximatif, %1$s</string>
-    <string name="show_on_map">voir sur la carte</string>
     <string name="will_be_saved">La place sera enregistrée quand la voiture se déconnectera</string>
     <string name="permissions_needed">Autorisations nécessaires</string>
     <string name="permissions_text">« Appareils à proximité » pour détecter les connexions Bluetooth, « Notifications » pour afficher les rappels. Sans elles, les règles ne fonctionnent pas.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Enceinte</string>
     <string name="kind_watch">Montre</string>
     <string name="kind_other">Appareil Bluetooth</string>
+    <string name="theme">Thème</string>
+    <string name="theme_light">Clair</string>
+    <string name="theme_dark">Sombre</string>
     <string name="language">Langue</string>
     <string name="language_phone">Comme sur le téléphone</string>
     <plurals name="in_rules">

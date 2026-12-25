@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.myagkov.whenthen.data.Store
 
 private val Light = lightColorScheme(
     primary = Color(0xFF00658E),
@@ -21,6 +22,10 @@ private val Light = lightColorScheme(
     surfaceVariant = Color(0xFFEAEEF2),
     onSurfaceVariant = Color(0xFF41484D),
     surfaceContainerLowest = Color.White,
+    surfaceContainerLow = Color(0xFFF0F4F8),
+    surfaceContainer = Color(0xFFEAEFF3),
+    surfaceContainerHigh = Color(0xFFE5E9ED),
+    surfaceContainerHighest = Color(0xFFDFE3E7),
     outline = Color(0xFF71787E),
     outlineVariant = Color(0xFFDDE3EA),
 )
@@ -39,11 +44,22 @@ private val Dark = darkColorScheme(
     surfaceVariant = Color(0xFF262B2E),
     onSurfaceVariant = Color(0xFFC1C7CE),
     surfaceContainerLowest = Color(0xFF1B2023),
+    surfaceContainerLow = Color(0xFF181D20),
+    surfaceContainer = Color(0xFF1F2427),
+    surfaceContainerHigh = Color(0xFF262B2E),
+    surfaceContainerHighest = Color(0xFF303538),
     outline = Color(0xFF8B9298),
     outlineVariant = Color(0xFF353A3E),
 )
 
+/** Тема з налаштувань, а якщо там «як у телефоні» – [system]. */
+fun isDark(system: Boolean): Boolean = when (Store.theme) {
+    Store.LIGHT -> false
+    Store.DARK -> true
+    else -> system
+}
+
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+    MaterialTheme(colorScheme = if (isDark(isSystemInDarkTheme())) Dark else Light, content = content)
 }

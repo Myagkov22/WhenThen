@@ -132,8 +132,6 @@
     <string name="card_push">Reminder: “%1$s”</string>
     <string name="card_open">Open: %1$s</string>
     <string name="parked">Parked %1$s</string>
-    <string name="approx">approximate, %1$s</string>
-    <string name="show_on_map">show on the map</string>
     <string name="will_be_saved">The spot will be saved when the car disconnects</string>
     <string name="permissions_needed">Permissions needed</string>
     <string name="permissions_text">“Nearby devices” to notice Bluetooth connections, “Notifications” to show reminders. Rules won’t work without them.</string>
@@ -244,6 +242,9 @@
     <string name="kind_speaker">Speaker</string>
     <string name="kind_watch">Watch</string>
     <string name="kind_other">Bluetooth device</string>
+    <string name="theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
     <string name="language">Language</string>
     <string name="language_phone">Same as phone</string>
     <plurals name="in_rules">

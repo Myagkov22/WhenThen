@@ -131,8 +131,6 @@
     <string name="card_push">Recordatorio: «%1$s»</string>
     <string name="card_open">Abrir: %1$s</string>
     <string name="parked">Aparcado: %1$s</string>
-    <string name="approx">aproximado, %1$s</string>
-    <string name="show_on_map">ver en el mapa</string>
     <string name="will_be_saved">El lugar se guardará cuando el coche se desconecte</string>
     <string name="permissions_needed">Se necesitan permisos</string>
     <string name="permissions_text">«Dispositivos cercanos» para detectar conexiones Bluetooth y «Notificaciones» para mostrar recordatorios. Sin ellos las reglas no funcionan.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Altavoz</string>
     <string name="kind_watch">Reloj</string>
     <string name="kind_other">Dispositivo Bluetooth</string>
+    <string name="theme">Tema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Oscuro</string>
     <string name="language">Idioma</string>
     <string name="language_phone">Como en el teléfono</string>
     <plurals name="in_rules">

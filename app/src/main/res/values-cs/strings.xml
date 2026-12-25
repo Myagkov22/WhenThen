@@ -131,8 +131,6 @@
     <string name="card_push">Připomenutí: „%1$s“</string>
     <string name="card_open">Otevřít: %1$s</string>
     <string name="parked">Zaparkováno: %1$s</string>
-    <string name="approx">přibližně, %1$s</string>
-    <string name="show_on_map">ukázat na mapě</string>
     <string name="will_be_saved">Místo se uloží, až se auto odpojí</string>
     <string name="permissions_needed">Potřebná oprávnění</string>
     <string name="permissions_text">„Zařízení v okolí“ kvůli připojení Bluetooth, „Oznámení“ kvůli zobrazení připomenutí. Bez nich pravidla nefungují.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Reproduktor</string>
     <string name="kind_watch">Hodinky</string>
     <string name="kind_other">Zařízení Bluetooth</string>
+    <string name="theme">Motiv</string>
+    <string name="theme_light">Světlý</string>
+    <string name="theme_dark">Tmavý</string>
     <string name="language">Jazyk</string>
     <string name="language_phone">Jako v telefonu</string>
     <plurals name="in_rules">

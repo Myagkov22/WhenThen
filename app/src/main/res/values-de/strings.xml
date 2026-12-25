@@ -131,8 +131,6 @@
     <string name="card_push">Erinnerung: „%1$s“</string>
     <string name="card_open">Öffnen: %1$s</string>
     <string name="parked">Geparkt: %1$s</string>
-    <string name="approx">ungefähr, %1$s</string>
-    <string name="show_on_map">auf der Karte zeigen</string>
     <string name="will_be_saved">Der Parkplatz wird gespeichert, wenn sich das Auto trennt</string>
     <string name="permissions_needed">Berechtigungen nötig</string>
     <string name="permissions_text">„Geräte in der Nähe“, um Bluetooth-Verbindungen zu erkennen, „Benachrichtigungen“, um Erinnerungen zu zeigen. Ohne sie funktionieren die Regeln nicht.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Lautsprecher</string>
     <string name="kind_watch">Uhr</string>
     <string name="kind_other">Bluetooth-Gerät</string>
+    <string name="theme">Design</string>
+    <string name="theme_light">Hell</string>
+    <string name="theme_dark">Dunkel</string>
     <string name="language">Sprache</string>
     <string name="language_phone">Wie auf dem Telefon</string>
     <plurals name="in_rules">
