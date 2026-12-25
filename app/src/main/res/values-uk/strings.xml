@@ -161,9 +161,11 @@
     <string name="where_car">Де машина</string>
     <string name="forget">Забути</string>
     <string name="spot_not_saved">Місце ще не збережено.</string>
+    <string name="to_car">До машини %1$s по прямій</string>
     <string name="parked_detail">Припарковано %1$s. Коло показує похибку: близько %2$s.</string>
     <string name="parked_rough">Місце приблизне: супутники було погано видно, наприклад на підземному паркінгу.</string>
     <string name="no_maps">Немає застосунку з картами</string>
+    <string name="route_to_car">Маршрут до машини</string>
     <string name="open_in_maps">Відкрити в картах</string>
     <string name="wifi_networks">Мережі Wi-Fi</string>
     <string name="networks_hint">Можна вибрати кілька: перехід між ними не вважатиметься виходом.</string>
@@ -223,9 +225,7 @@
     <string name="backup_restored">Відновлено з копії</string>
     <string name="restore_q">Відновити з цієї копії?</string>
     <string name="restore_text">Збережено %1$s. Правил: %2$s, місць: %3$s, машин: %4$s. Вони замінять поточні.</string>
-    <string name="section_work">Робота</string>
     <string name="log_title">Журнал спрацювань</string>
-    <string name="log_hint">Останні 200 подій: що спрацювало, а що пропущено і чому</string>
     <string name="section_updates">Оновлення</string>
     <string name="update_notify">Повідомляти про нові версії</string>
     <string name="update_notify_hint">Перевірка раз на добу, батареї не шкодить</string>
@@ -251,6 +251,10 @@
     <string name="kind_speaker">Колонка</string>
     <string name="kind_watch">Годинник</string>
     <string name="kind_other">Пристрій Bluetooth</string>
+    <string name="look">Вигляд і мова</string>
+    <string name="off">Вимкнено</string>
+    <string name="access_ok">Усе надано</string>
+    <string name="access_missing">Потребують уваги: %1$s</string>
     <string name="theme">Тема</string>
     <string name="theme_light">Світла</string>
     <string name="theme_dark">Темна</string>

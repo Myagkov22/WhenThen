@@ -161,9 +161,11 @@
     <string name="where_car">Unde e mașina</string>
     <string name="forget">Uită</string>
     <string name="spot_not_saved">Încă nu este salvat niciun loc.</string>
+    <string name="to_car">%1$s până la mașină în linie dreaptă</string>
     <string name="parked_detail">Parcată: %1$s. Cercul arată eroarea posibilă: circa %2$s.</string>
     <string name="parked_rough">Locul este aproximativ: semnalul sateliților era slab, de exemplu într-o parcare subterană.</string>
     <string name="no_maps">Nicio aplicație de hărți</string>
+    <string name="route_to_car">Traseu până la mașină</string>
     <string name="open_in_maps">Deschide în hărți</string>
     <string name="wifi_networks">Rețele Wi-Fi</string>
     <string name="networks_hint">Poți alege mai multe: trecerea între ele nu se consideră plecare.</string>
@@ -223,9 +225,7 @@
     <string name="backup_restored">Restaurat din copie</string>
     <string name="restore_q">Restaurezi din această copie?</string>
     <string name="restore_text">Salvată: %1$s. Reguli: %2$s, locuri: %3$s, mașini: %4$s. Le vor înlocui pe cele actuale.</string>
-    <string name="section_work">Activitate</string>
     <string name="log_title">Jurnal de activitate</string>
-    <string name="log_hint">Ultimele 200 de evenimente: ce s-a declanșat, ce s-a omis și de ce</string>
     <string name="section_updates">Actualizări</string>
     <string name="update_notify">Anunță versiunile noi</string>
     <string name="update_notify_hint">Verifică o dată pe zi, nu consumă bateria</string>
@@ -251,6 +251,10 @@
     <string name="kind_speaker">Boxă</string>
     <string name="kind_watch">Ceas</string>
     <string name="kind_other">Dispozitiv Bluetooth</string>
+    <string name="look">Aspect și limbă</string>
+    <string name="off">Dezactivat</string>
+    <string name="access_ok">Totul este permis</string>
+    <string name="access_missing">Necesită atenție: %1$s</string>
     <string name="theme">Temă</string>
     <string name="theme_light">Luminoasă</string>
     <string name="theme_dark">Întunecată</string>

@@ -161,9 +161,11 @@
     <string name="where_car">Araba nerede</string>
     <string name="forget">Unut</string>
     <string name="spot_not_saved">Henüz kayıtlı yer yok.</string>
+    <string name="to_car">Arabaya kuş uçuşu %1$s</string>
     <string name="parked_detail">Park edildi: %1$s. Daire olası hatayı gösterir: yaklaşık %2$s.</string>
     <string name="parked_rough">Yer yaklaşıktır: uydu sinyali zayıftı, örneğin kapalı otoparkta.</string>
     <string name="no_maps">Harita uygulaması yok</string>
+    <string name="route_to_car">Arabaya yol tarifi</string>
     <string name="open_in_maps">Haritalarda aç</string>
     <string name="wifi_networks">Wi-Fi ağları</string>
     <string name="networks_hint">Birkaç tane seçebilirsiniz: aralarında geçiş, çıkış sayılmaz.</string>
@@ -223,9 +225,7 @@
     <string name="backup_restored">Yedekten geri yüklendi</string>
     <string name="restore_q">Bu yedekten geri yüklensin mi?</string>
     <string name="restore_text">Kaydedildi: %1$s. Kurallar: %2$s, yerler: %3$s, arabalar: %4$s. Mevcut olanların yerini alacaklar.</string>
-    <string name="section_work">Etkinlik</string>
     <string name="log_title">Etkinlik günlüğü</string>
-    <string name="log_hint">Son 200 olay: ne çalıştı, ne atlandı ve neden</string>
     <string name="section_updates">Güncellemeler</string>
     <string name="update_notify">Yeni sürümleri bildir</string>
     <string name="update_notify_hint">Günde bir kez kontrol eder, pili tüketmez</string>
@@ -251,6 +251,10 @@
     <string name="kind_speaker">Hoparlör</string>
     <string name="kind_watch">Saat</string>
     <string name="kind_other">Bluetooth cihazı</string>
+    <string name="look">Görünüm ve dil</string>
+    <string name="off">Kapalı</string>
+    <string name="access_ok">Tüm izinler verildi</string>
+    <string name="access_missing">Dikkat gereken: %1$s</string>
     <string name="theme">Tema</string>
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>

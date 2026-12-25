@@ -7,9 +7,9 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
-import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
@@ -24,20 +24,26 @@ import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Notifier
 import com.myagkov.whenthen.event.Triggers
 import com.myagkov.whenthen.event.Updates
+import com.myagkov.whenthen.ui.AccessScreen
 import com.myagkov.whenthen.ui.AppScreen
 import com.myagkov.whenthen.ui.AppTheme
+import com.myagkov.whenthen.ui.BackupScreen
+import com.myagkov.whenthen.ui.CarsScreen
 import com.myagkov.whenthen.ui.DeviceScreen
 import com.myagkov.whenthen.ui.EditScreen
 import com.myagkov.whenthen.ui.LogScreen
+import com.myagkov.whenthen.ui.LookScreen
 import com.myagkov.whenthen.ui.NetworkScreen
 import com.myagkov.whenthen.ui.ParkingScreen
 import com.myagkov.whenthen.ui.PlaceScreen
 import com.myagkov.whenthen.ui.PlacesScreen
+import com.myagkov.whenthen.ui.QuietScreen
 import com.myagkov.whenthen.ui.RulesScreen
 import com.myagkov.whenthen.ui.SettingsScreen
+import com.myagkov.whenthen.ui.UpdatesScreen
 import com.myagkov.whenthen.ui.isDark
 
-enum class Screen { RULES, EDIT, DEVICE, NETWORK, PLACES, PLACE, APP, CAR, PARKING, SETTINGS, LOG }
+enum class Screen { RULES, EDIT, DEVICE, NETWORK, PLACES, PLACE, APP, CAR, PARKING, SETTINGS, QUIET, CARS, LOOK, ACCESS, BACKUP, UPDATES, LOG }
 
 class Nav : ViewModel() {
     var screen by mutableStateOf(Screen.RULES)
@@ -89,7 +95,9 @@ class Nav : ViewModel() {
             Screen.EDIT -> if (draft != original) askDiscard = true else screen = Screen.RULES
             Screen.DEVICE, Screen.NETWORK, Screen.PLACES, Screen.APP -> screen = Screen.EDIT
             Screen.PLACE -> screen = if (Store.places.isEmpty()) Screen.EDIT else Screen.PLACES
-            Screen.LOG, Screen.CAR -> screen = Screen.SETTINGS
+            Screen.CAR -> screen = Screen.CARS
+            Screen.QUIET, Screen.CARS, Screen.LOOK, Screen.ACCESS, Screen.BACKUP, Screen.UPDATES, Screen.LOG ->
+                screen = Screen.SETTINGS
             else -> screen = Screen.RULES
         }
     }
@@ -124,7 +132,7 @@ class MainActivity : ComponentActivity() {
                         true,
                     ) { picked ->
                         Store.updateCars(picked)
-                        nav.screen = Screen.SETTINGS
+                        nav.screen = Screen.CARS
                     }
                     Screen.PLACES -> PlacesScreen(nav)
                     Screen.PLACE -> PlaceScreen(nav)
@@ -132,6 +140,12 @@ class MainActivity : ComponentActivity() {
                     Screen.PARKING -> ParkingScreen(nav)
                     Screen.NETWORK -> NetworkScreen(nav)
                     Screen.SETTINGS -> SettingsScreen(nav)
+                    Screen.QUIET -> QuietScreen(nav)
+                    Screen.CARS -> CarsScreen(nav)
+                    Screen.LOOK -> LookScreen(nav)
+                    Screen.ACCESS -> AccessScreen(nav)
+                    Screen.BACKUP -> BackupScreen(nav)
+                    Screen.UPDATES -> UpdatesScreen(nav)
                     Screen.LOG -> LogScreen(nav)
                 }
             }

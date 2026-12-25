@@ -161,9 +161,11 @@
     <string name="where_car">Dov’è l’auto</string>
     <string name="forget">Dimentica</string>
     <string name="spot_not_saved">Nessuna posizione ancora salvata.</string>
+    <string name="to_car">%1$s fino all’auto in linea d’aria</string>
     <string name="parked_detail">Parcheggiata: %1$s. Il cerchio mostra il possibile errore: circa %2$s.</string>
     <string name="parked_rough">La posizione è approssimativa: il segnale satellitare era debole, ad esempio in un parcheggio sotterraneo.</string>
     <string name="no_maps">Nessuna app di mappe</string>
+    <string name="route_to_car">Percorso verso l’auto</string>
     <string name="open_in_maps">Apri nelle mappe</string>
     <string name="wifi_networks">Reti Wi-Fi</string>
     <string name="networks_hint">Puoi sceglierne più di una: passare dall’una all’altra non conta come uscita.</string>
@@ -223,9 +225,7 @@
     <string name="backup_restored">Ripristinato dal backup</string>
     <string name="restore_q">Ripristinare da questo backup?</string>
     <string name="restore_text">Salvato: %1$s. Regole: %2$s, luoghi: %3$s, auto: %4$s. Sostituiranno i dati attuali.</string>
-    <string name="section_work">Attività</string>
     <string name="log_title">Registro attività</string>
-    <string name="log_hint">Gli ultimi 200 eventi: cosa è scattato, cosa è stato saltato e perché</string>
     <string name="section_updates">Aggiornamenti</string>
     <string name="update_notify">Avvisa delle nuove versioni</string>
     <string name="update_notify_hint">Controlla una volta al giorno, non consuma batteria</string>
@@ -251,6 +251,10 @@
     <string name="kind_speaker">Altoparlante</string>
     <string name="kind_watch">Orologio</string>
     <string name="kind_other">Dispositivo Bluetooth</string>
+    <string name="look">Aspetto e lingua</string>
+    <string name="off">Disattivato</string>
+    <string name="access_ok">Tutto concesso</string>
+    <string name="access_missing">Da controllare: %1$s</string>
     <string name="theme">Tema</string>
     <string name="theme_light">Chiaro</string>
     <string name="theme_dark">Scuro</string>

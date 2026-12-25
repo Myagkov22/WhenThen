@@ -162,9 +162,11 @@
     <string name="where_car">Where’s the car</string>
     <string name="forget">Forget</string>
     <string name="spot_not_saved">No spot saved yet.</string>
+    <string name="to_car">%1$s to the car in a straight line</string>
     <string name="parked_detail">Parked %1$s. The circle shows the possible error: about %2$s.</string>
     <string name="parked_rough">The spot is approximate: the satellite signal was weak, for example in underground parking.</string>
     <string name="no_maps">No map app found</string>
+    <string name="route_to_car">Route to the car</string>
     <string name="open_in_maps">Open in maps</string>
     <string name="wifi_networks">Wi-Fi networks</string>
     <string name="networks_hint">You can select several: switching between them won’t count as leaving.</string>
@@ -224,9 +226,7 @@
     <string name="backup_restored">Restored from the backup</string>
     <string name="restore_q">Restore from this backup?</string>
     <string name="restore_text">Saved %1$s. Rules: %2$s, places: %3$s, cars: %4$s. They will replace the current ones.</string>
-    <string name="section_work">Activity</string>
     <string name="log_title">Activity log</string>
-    <string name="log_hint">The last 200 events: what triggered, what was skipped and why</string>
     <string name="section_updates">Updates</string>
     <string name="update_notify">Notify about new versions</string>
     <string name="update_notify_hint">Checks once a day, doesn’t drain the battery</string>
@@ -252,6 +252,10 @@
     <string name="kind_speaker">Speaker</string>
     <string name="kind_watch">Watch</string>
     <string name="kind_other">Bluetooth device</string>
+    <string name="look">Appearance and language</string>
+    <string name="off">Off</string>
+    <string name="access_ok">All granted</string>
+    <string name="access_missing">Need attention: %1$s</string>
     <string name="theme">Theme</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>

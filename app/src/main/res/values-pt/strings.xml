@@ -161,9 +161,11 @@
     <string name="where_car">Onde está o carro</string>
     <string name="forget">Esquecer</string>
     <string name="spot_not_saved">Nenhum local salvo ainda.</string>
+    <string name="to_car">%1$s até o carro em linha reta</string>
     <string name="parked_detail">Estacionado: %1$s. O círculo mostra o possível erro: cerca de %2$s.</string>
     <string name="parked_rough">O local é aproximado: o sinal dos satélites estava fraco, por exemplo em um estacionamento subterrâneo.</string>
     <string name="no_maps">Nenhum app de mapas</string>
+    <string name="route_to_car">Rota até o carro</string>
     <string name="open_in_maps">Abrir no mapa</string>
     <string name="wifi_networks">Redes Wi-Fi</string>
     <string name="networks_hint">Você pode escolher várias: alternar entre elas não conta como saída.</string>
@@ -223,9 +225,7 @@
     <string name="backup_restored">Restaurado do backup</string>
     <string name="restore_q">Restaurar deste backup?</string>
     <string name="restore_text">Salvo: %1$s. Regras: %2$s, lugares: %3$s, carros: %4$s. Eles substituirão os atuais.</string>
-    <string name="section_work">Atividade</string>
     <string name="log_title">Registro de atividades</string>
-    <string name="log_hint">Os últimos 200 eventos: o que foi ativado, o que foi ignorado e por quê</string>
     <string name="section_updates">Atualizações</string>
     <string name="update_notify">Avisar sobre novas versões</string>
     <string name="update_notify_hint">Verifica uma vez por dia, sem gastar bateria</string>
@@ -251,6 +251,10 @@
     <string name="kind_speaker">Caixa de som</string>
     <string name="kind_watch">Relógio</string>
     <string name="kind_other">Dispositivo Bluetooth</string>
+    <string name="look">Aparência e idioma</string>
+    <string name="off">Desativado</string>
+    <string name="access_ok">Tudo permitido</string>
+    <string name="access_missing">Precisam de atenção: %1$s</string>
     <string name="theme">Tema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>

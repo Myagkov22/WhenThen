@@ -161,9 +161,11 @@
     <string name="where_car">Gdzie jest auto</string>
     <string name="forget">Zapomnij</string>
     <string name="spot_not_saved">Miejsce nie zostało jeszcze zapisane.</string>
+    <string name="to_car">Do auta %1$s w linii prostej</string>
     <string name="parked_detail">Zaparkowano: %1$s. Okrąg pokazuje możliwy błąd: około %2$s.</string>
     <string name="parked_rough">Miejsce jest przybliżone: sygnał satelitarny był słaby, na przykład na parkingu podziemnym.</string>
     <string name="no_maps">Brak aplikacji z mapami</string>
+    <string name="route_to_car">Trasa do auta</string>
     <string name="open_in_maps">Otwórz w mapach</string>
     <string name="wifi_networks">Sieci Wi-Fi</string>
     <string name="networks_hint">Możesz wybrać kilka: przełączanie między nimi nie liczy się jako wyjście.</string>
@@ -223,9 +225,7 @@
     <string name="backup_restored">Przywrócono z kopii</string>
     <string name="restore_q">Przywrócić z tej kopii?</string>
     <string name="restore_text">Zapisano: %1$s. Reguły: %2$s, miejsca: %3$s, auta: %4$s. Zastąpią obecne.</string>
-    <string name="section_work">Działanie</string>
     <string name="log_title">Dziennik zdarzeń</string>
-    <string name="log_hint">Ostatnie 200 zdarzeń: co zadziałało, co pominięto i dlaczego</string>
     <string name="section_updates">Aktualizacje</string>
     <string name="update_notify">Powiadamiaj o nowych wersjach</string>
     <string name="update_notify_hint">Sprawdza raz dziennie, nie obciąża baterii</string>
@@ -251,6 +251,10 @@
     <string name="kind_speaker">Głośnik</string>
     <string name="kind_watch">Zegarek</string>
     <string name="kind_other">Urządzenie Bluetooth</string>
+    <string name="look">Wygląd i język</string>
+    <string name="off">Wyłączone</string>
+    <string name="access_ok">Wszystko przyznane</string>
+    <string name="access_missing">Wymaga uwagi: %1$s</string>
     <string name="theme">Motyw</string>
     <string name="theme_light">Jasny</string>
     <string name="theme_dark">Ciemny</string>

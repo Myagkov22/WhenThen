@@ -161,9 +161,11 @@
     <string name="where_car">Kde je auto</string>
     <string name="forget">Zapomenout</string>
     <string name="spot_not_saved">Zatím není uloženo žádné místo.</string>
+    <string name="to_car">K autu %1$s vzdušnou čarou</string>
     <string name="parked_detail">Zaparkováno: %1$s. Kruh ukazuje možnou odchylku: asi %2$s.</string>
     <string name="parked_rough">Místo je přibližné: signál satelitů byl slabý, například v podzemních garážích.</string>
     <string name="no_maps">Žádná aplikace s mapami</string>
+    <string name="route_to_car">Trasa k autu</string>
     <string name="open_in_maps">Otevřít v mapách</string>
     <string name="wifi_networks">Sítě Wi-Fi</string>
     <string name="networks_hint">Můžete vybrat více sítí: přechod mezi nimi se nepočítá jako odchod.</string>
@@ -223,9 +225,7 @@
     <string name="backup_restored">Obnoveno ze zálohy</string>
     <string name="restore_q">Obnovit z této zálohy?</string>
     <string name="restore_text">Uloženo %1$s. Pravidla: %2$s, místa: %3$s, auta: %4$s. Nahradí ta současná.</string>
-    <string name="section_work">Činnost</string>
     <string name="log_title">Záznam činnosti</string>
-    <string name="log_hint">Posledních 200 událostí: co se spustilo, co se přeskočilo a proč</string>
     <string name="section_updates">Aktualizace</string>
     <string name="update_notify">Upozornit na nové verze</string>
     <string name="update_notify_hint">Kontrola jednou denně, nezatěžuje baterii</string>
@@ -251,6 +251,10 @@
     <string name="kind_speaker">Reproduktor</string>
     <string name="kind_watch">Hodinky</string>
     <string name="kind_other">Zařízení Bluetooth</string>
+    <string name="look">Vzhled a jazyk</string>
+    <string name="off">Vypnuto</string>
+    <string name="access_ok">Vše povoleno</string>
+    <string name="access_missing">Vyžaduje pozornost: %1$s</string>
     <string name="theme">Motiv</string>
     <string name="theme_light">Světlý</string>
     <string name="theme_dark">Tmavý</string>

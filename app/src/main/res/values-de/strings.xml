@@ -161,9 +161,11 @@
     <string name="where_car">Wo ist das Auto</string>
     <string name="forget">Vergessen</string>
     <string name="spot_not_saved">Noch kein Parkplatz gespeichert.</string>
+    <string name="to_car">%1$s Luftlinie bis zum Auto</string>
     <string name="parked_detail">Geparkt: %1$s. Der Kreis zeigt die mögliche Abweichung: etwa %2$s.</string>
     <string name="parked_rough">Der Ort ist ungefähr: Das Satellitensignal war schwach, etwa in einer Tiefgarage.</string>
     <string name="no_maps">Keine Karten-App gefunden</string>
+    <string name="route_to_car">Route zum Auto</string>
     <string name="open_in_maps">In Karten öffnen</string>
     <string name="wifi_networks">WLAN-Netzwerke</string>
     <string name="networks_hint">Du kannst mehrere wählen: Ein Wechsel dazwischen zählt nicht als Verlassen.</string>
@@ -223,9 +225,7 @@
     <string name="backup_restored">Aus der Sicherung wiederhergestellt</string>
     <string name="restore_q">Aus dieser Sicherung wiederherstellen?</string>
     <string name="restore_text">Gespeichert: %1$s. Regeln: %2$s, Orte: %3$s, Autos: %4$s. Sie ersetzen die aktuellen.</string>
-    <string name="section_work">Aktivität</string>
     <string name="log_title">Protokoll</string>
-    <string name="log_hint">Die letzten 200 Ereignisse: was ausgelöst und was übersprungen wurde und warum</string>
     <string name="section_updates">Updates</string>
     <string name="update_notify">Über neue Versionen informieren</string>
     <string name="update_notify_hint">Prüft einmal am Tag, schont den Akku</string>
@@ -251,6 +251,10 @@
     <string name="kind_speaker">Lautsprecher</string>
     <string name="kind_watch">Uhr</string>
     <string name="kind_other">Bluetooth-Gerät</string>
+    <string name="look">Aussehen und Sprache</string>
+    <string name="off">Aus</string>
+    <string name="access_ok">Alles erteilt</string>
+    <string name="access_missing">Zu prüfen: %1$s</string>
     <string name="theme">Design</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>

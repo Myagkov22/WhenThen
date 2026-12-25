@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.myagkov.whenthen.Nav
 import com.myagkov.whenthen.R
 import com.myagkov.whenthen.Screen
@@ -60,6 +61,13 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.log2
 import kotlin.math.roundToInt
+
+/** До цієї відстані показуємо на карті і машину, і людину. */
+private const val BOTH_METERS = 20_000f
+private const val WALK_METERS = 3_000
+
+/** Ближче відстань менша за похибку, показувати її немає сенсу. */
+private const val NEAR_METERS = 10
 
 private val UKRAINE = Look(Spot(48.6, 31.4), 4.8)
 
@@ -345,25 +353,51 @@ fun ParkingScreen(nav: Nav) {
             return@Page
         }
         val spot = Spot(car.lat, car.lon)
-        val look = remember(car) { Look(spot, 16.5) }
+        var me by remember { mutableStateOf<Spot?>(null) }
+        var away by remember { mutableStateOf<Int?>(null) }
+        var look by remember(car) { mutableStateOf(Look(spot, 16.5)) }
+        LifecycleResumeEffect(car) {
+            val stop = Locations.follow(context) { fix ->
+                val here = Spot(fix.latitude, fix.longitude)
+                val meters = FloatArray(1)
+                Location.distanceBetween(here.lat, here.lon, spot.lat, spot.lon, meters)
+                me = here
+                away = meters[0].roundToInt()
+                // Один раз показуємо і машину, і себе. Далеко від машини лишаємо на карті тільки її.
+                if (look.other == null && meters[0] < BOTH_METERS) look = Look(spot, 16.5, here)
+            }
+            onPauseOrDispose { stop() }
+        }
         Column(Modifier.fillMaxSize().padding(padding)) {
-            MapCanvas(look, spot, car.accuracy.coerceAtLeast(5), Modifier.fillMaxWidth().weight(1f))
+            MapCanvas(look, spot, car.accuracy.coerceAtLeast(5), Modifier.fillMaxWidth().weight(1f), me = me, parking = true)
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LocationAccess(nav)
                 Text(owner.name, style = MaterialTheme.typography.titleMedium)
+                away?.takeIf { it >= NEAR_METERS }?.let { Text(tr(R.string.to_car, distanceText(it)), style = MaterialTheme.typography.bodyLarge) }
                 Hint(tr(R.string.parked_detail, dateTimeText(car.time), distanceText(car.accuracy)))
                 if (car.accuracy > RuleLogic.ROUGH_METERS) {
                     Hint(tr(R.string.parked_rough))
                 }
+                val at = "${car.lat},${car.lon}"
+                fun show(uri: String) = runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
+                }.isSuccess
+                fun showPlace() {
+                    if (!show("geo:$at?q=$at(${Uri.encode(owner.name)})")) {
+                        Toast.makeText(context, tr(R.string.no_maps), Toast.LENGTH_LONG).show()
+                    }
+                }
                 Button(
                     onClick = {
-                        val at = "${car.lat},${car.lon}"
-                        val uri = Uri.parse("geo:$at?q=$at(${Uri.encode(owner.name)})")
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }.onFailure {
-                            Toast.makeText(context, tr(R.string.no_maps), Toast.LENGTH_LONG).show()
-                        }
+                        // Google Maps, а без них браузер. Поруч ідемо пішки, далеко хай вирішують карти.
+                        val walk = if ((away ?: 0) < WALK_METERS) "&travelmode=walking" else ""
+                        if (!show("https://www.google.com/maps/dir/?api=1&destination=$at$walk")) showPlace()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(tr(R.string.open_in_maps)) }
+                ) { Text(tr(R.string.route_to_car)) }
+                TextButton(onClick = { showPlace() }, modifier = Modifier.fillMaxWidth()) {
+                    Text(tr(R.string.open_in_maps))
+                }
             }
         }
     }
