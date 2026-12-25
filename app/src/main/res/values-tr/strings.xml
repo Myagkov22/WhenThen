@@ -213,6 +213,16 @@
     <string name="hide_monitor_hint">Orada bildirimleri kapatın. Wi-Fi kuralları çalışmaya devam eder</string>
     <string name="perm_battery">Pil: kısıtlanmamış</string>
     <string name="perm_battery_hint">Android’in Wi-Fi izlemeyi durdurmaması için</string>
+    <string name="backup">Yedek</string>
+    <string name="backup_hint">Kurallar, yerler, arabalar, sessiz saatler ve tema tek dosyada. Yerlerinizin koordinatlarını içerir, bu yüzden kimseyle paylaşmayın.</string>
+    <string name="backup_save">Dosyaya kaydet</string>
+    <string name="backup_restore">Geri yükle</string>
+    <string name="backup_saved">Yedek kaydedildi</string>
+    <string name="backup_failed">Yedek kaydedilemedi</string>
+    <string name="backup_bad">Bu bir WhenThen yedeği değil veya dosya bozuk</string>
+    <string name="backup_restored">Yedekten geri yüklendi</string>
+    <string name="restore_q">Bu yedekten geri yüklensin mi?</string>
+    <string name="restore_text">Kaydedildi: %1$s. Kurallar: %2$s, yerler: %3$s, arabalar: %4$s. Mevcut olanların yerini alacaklar.</string>
     <string name="section_work">Etkinlik</string>
     <string name="log_title">Etkinlik günlüğü</string>
     <string name="log_hint">Son 200 olay: ne çalıştı, ne atlandı ve neden</string>

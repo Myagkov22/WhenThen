@@ -150,6 +150,8 @@ fun SettingsScreen(nav: Nav) {
             ThemePanel()
             SectionTitle(tr(R.string.language))
             LanguagePanel()
+            SectionTitle(tr(R.string.backup))
+            BackupPanel()
             SectionTitle(tr(R.string.section_work))
             Panel(Modifier.clickable { nav.screen = Screen.LOG }) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {

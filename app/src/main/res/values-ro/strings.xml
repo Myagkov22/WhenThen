@@ -213,6 +213,16 @@
     <string name="hide_monitor_hint">Dezactivează acolo notificările. Regulile Wi-Fi vor funcționa în continuare</string>
     <string name="perm_battery">Baterie: fără restricții</string>
     <string name="perm_battery_hint">Ca Android să nu oprească urmărirea Wi-Fi</string>
+    <string name="backup">Copie de rezervă</string>
+    <string name="backup_hint">Reguli, locuri, mașini, ore de liniște și temă într-un singur fișier. Conține coordonatele locurilor tale, așa că nu îl trimite nimănui.</string>
+    <string name="backup_save">Salvează în fișier</string>
+    <string name="backup_restore">Restaurează</string>
+    <string name="backup_saved">Copia a fost salvată</string>
+    <string name="backup_failed">Copia nu a putut fi salvată</string>
+    <string name="backup_bad">Nu este o copie WhenThen sau fișierul este deteriorat</string>
+    <string name="backup_restored">Restaurat din copie</string>
+    <string name="restore_q">Restaurezi din această copie?</string>
+    <string name="restore_text">Salvată: %1$s. Reguli: %2$s, locuri: %3$s, mașini: %4$s. Le vor înlocui pe cele actuale.</string>
     <string name="section_work">Activitate</string>
     <string name="log_title">Jurnal de activitate</string>
     <string name="log_hint">Ultimele 200 de evenimente: ce s-a declanșat, ce s-a omis și de ce</string>

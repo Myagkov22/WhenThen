@@ -213,6 +213,16 @@
     <string name="hide_monitor_hint">Desactiva ahí las notificaciones. Las reglas de Wi-Fi seguirán funcionando</string>
     <string name="perm_battery">Batería: sin restricciones</string>
     <string name="perm_battery_hint">Para que Android no deje de vigilar el Wi-Fi</string>
+    <string name="backup">Copia de seguridad</string>
+    <string name="backup_hint">Reglas, lugares, coches, horario silencioso y tema en un solo archivo. Contiene las coordenadas de tus lugares, así que no lo compartas.</string>
+    <string name="backup_save">Guardar en archivo</string>
+    <string name="backup_restore">Restaurar</string>
+    <string name="backup_saved">Copia guardada</string>
+    <string name="backup_failed">No se pudo guardar la copia</string>
+    <string name="backup_bad">No es una copia de WhenThen o el archivo está dañado</string>
+    <string name="backup_restored">Restaurado desde la copia</string>
+    <string name="restore_q">¿Restaurar desde esta copia?</string>
+    <string name="restore_text">Guardada: %1$s. Reglas: %2$s, lugares: %3$s, coches: %4$s. Reemplazarán los actuales.</string>
     <string name="section_work">Actividad</string>
     <string name="log_title">Registro de actividad</string>
     <string name="log_hint">Los últimos 200 eventos: qué se activó, qué se omitió y por qué</string>

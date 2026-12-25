@@ -213,6 +213,16 @@
     <string name="hide_monitor_hint">Vypněte tam oznámení. Pravidla Wi-Fi budou dál fungovat</string>
     <string name="perm_battery">Baterie: bez omezení</string>
     <string name="perm_battery_hint">Aby Android nezastavil sledování Wi-Fi</string>
+    <string name="backup">Záloha</string>
+    <string name="backup_hint">Pravidla, místa, auta, tiché hodiny a motiv v jednom souboru. Obsahuje souřadnice vašich míst, proto ho nesdílejte.</string>
+    <string name="backup_save">Uložit do souboru</string>
+    <string name="backup_restore">Obnovit</string>
+    <string name="backup_saved">Záloha uložena</string>
+    <string name="backup_failed">Zálohu se nepodařilo uložit</string>
+    <string name="backup_bad">Toto není záloha WhenThen nebo je soubor poškozený</string>
+    <string name="backup_restored">Obnoveno ze zálohy</string>
+    <string name="restore_q">Obnovit z této zálohy?</string>
+    <string name="restore_text">Uloženo %1$s. Pravidla: %2$s, místa: %3$s, auta: %4$s. Nahradí ta současná.</string>
     <string name="section_work">Činnost</string>
     <string name="log_title">Záznam činnosti</string>
     <string name="log_hint">Posledních 200 událostí: co se spustilo, co se přeskočilo a proč</string>

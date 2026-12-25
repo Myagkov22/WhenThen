@@ -18,7 +18,7 @@ android {
         resourceConfigurations += listOf("en", "uk", "cs", "de", "es", "fr", "it", "pl", "pt", "ro", "tr")
         ndk { abiFilters += "arm64-v8a" }
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.8.3"
+        versionName = "0.8.4"
     }
 
     signingConfigs {
@@ -73,4 +73,5 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }

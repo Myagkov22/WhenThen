@@ -29,7 +29,7 @@ jobs:
           arch: x86_64
           profile: pixel_6
           emulator-options: -no-window -gpu swangle_indirect -noaudio -no-boot-anim
-          script: SEED=${{ matrix.run }} python3 ci/theme.py
+          script: SEED=${{ matrix.run }} python3 ci/backup.py
       - if: always()
         run: |
           git config user.name ci && git config user.email ci@users.noreply.github.com
