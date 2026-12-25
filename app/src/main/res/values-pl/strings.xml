@@ -213,6 +213,16 @@
     <string name="hide_monitor_hint">Wyłącz tam powiadomienia. Reguły Wi-Fi będą działać dalej</string>
     <string name="perm_battery">Bateria: bez ograniczeń</string>
     <string name="perm_battery_hint">Żeby Android nie zatrzymywał śledzenia Wi-Fi</string>
+    <string name="backup">Kopia zapasowa</string>
+    <string name="backup_hint">Reguły, miejsca, auta, ciche godziny i motyw w jednym pliku. Zawiera współrzędne Twoich miejsc, więc nikomu go nie wysyłaj.</string>
+    <string name="backup_save">Zapisz do pliku</string>
+    <string name="backup_restore">Przywróć</string>
+    <string name="backup_saved">Kopia zapisana</string>
+    <string name="backup_failed">Nie udało się zapisać kopii</string>
+    <string name="backup_bad">To nie jest kopia WhenThen albo plik jest uszkodzony</string>
+    <string name="backup_restored">Przywrócono z kopii</string>
+    <string name="restore_q">Przywrócić z tej kopii?</string>
+    <string name="restore_text">Zapisano: %1$s. Reguły: %2$s, miejsca: %3$s, auta: %4$s. Zastąpią obecne.</string>
     <string name="section_work">Działanie</string>
     <string name="log_title">Dziennik zdarzeń</string>
     <string name="log_hint">Ostatnie 200 zdarzeń: co zadziałało, co pominięto i dlaczego</string>

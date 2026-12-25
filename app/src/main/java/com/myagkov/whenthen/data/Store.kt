@@ -160,7 +160,11 @@ object Store {
         return listOf(Car(address, prefs.getString("carName", "").orEmpty(), parked))
     }
 
-    private fun placeFrom(o: JSONObject) = Place(
+    fun placeJson(place: Place): JSONObject =
+        JSONObject().put("id", place.id).put("name", place.name)
+            .put("lat", place.lat).put("lon", place.lon).put("radius", place.radius)
+
+    fun placeFrom(o: JSONObject) = Place(
         o.getInt("id"), o.getString("name"), o.getDouble("lat"), o.getDouble("lon"), o.getInt("radius"),
     )
 
@@ -173,12 +177,7 @@ object Store {
 
     private fun writePlaces() {
         val json = JSONArray()
-        places.forEach {
-            json.put(
-                JSONObject().put("id", it.id).put("name", it.name)
-                    .put("lat", it.lat).put("lon", it.lon).put("radius", it.radius)
-            )
-        }
+        places.forEach { json.put(placeJson(it)) }
         prefs.edit().putString("places", json.toString()).commit()
     }
 
@@ -247,6 +246,21 @@ object Store {
         rules = if (rule.id == 0) rules + saved else rules.map { if (it.id == saved.id) saved else it }
         writeRules()
         return saved
+    }
+
+    /**
+     * Замінює правила, місця й машини тими, що в копії. Номери даємо нові: за старими
+     * система ще може тримати зони й сповіщення попередніх правил.
+     */
+    fun restore(backup: Backup) {
+        rules.forEach { delete(it.id) }
+        val old = places.map { it.id }
+        val ids = backup.places.associate { it.id to savePlace(it.copy(id = 0)).id }
+        old.forEach(::deletePlace)
+        backup.rules.forEach { rule -> save(rule.copy(id = 0, places = rule.places.mapNotNull(ids::get))) }
+        updateCars(backup.cars)
+        updateQuiet(backup.quiet)
+        updateTheme(backup.theme)
     }
 
     fun delete(id: Int) {
@@ -324,28 +338,27 @@ object Store {
 
     private fun writeRules() {
         val json = JSONArray()
-        rules.forEach { r ->
-            json.put(
-                JSONObject()
-                    .put("id", r.id).put("name", r.name).put("enabled", r.enabled)
-                    .put("source", r.source.name).put("trigger", r.trigger.name)
-                    .put("address", r.address).put("deviceName", r.deviceName)
-                    .put("title", r.title).put("text", r.text)
-                    .put("sound", r.sound).put("repeat", r.repeatUntilDone)
-                    .put("cooldown", r.cooldown).put("window", r.window)
-                    .put("from", r.fromMinute).put("to", r.toMinute)
-                    .put("days", JSONArray(r.days.sorted()))
-                    .put("networks", JSONArray(r.networks))
-                    .put("devices", JSONArray(r.devices.map { JSONObject().put("a", it.address).put("n", it.name) }))
-                    .put("places", JSONArray(r.places))
-                    .put("once", r.once)
-                    .put("appPackage", r.appPackage).put("appLabel", r.appLabel).put("autoOpen", r.autoOpen)
-            )
-        }
+        rules.forEach { json.put(ruleJson(it)) }
         prefs.edit().putString("rules", json.toString()).commit()
     }
 
-    private fun ruleFrom(o: JSONObject): Rule {
+    fun ruleJson(r: Rule): JSONObject =
+        JSONObject()
+            .put("id", r.id).put("name", r.name).put("enabled", r.enabled)
+            .put("source", r.source.name).put("trigger", r.trigger.name)
+            .put("address", r.address).put("deviceName", r.deviceName)
+            .put("title", r.title).put("text", r.text)
+            .put("sound", r.sound).put("repeat", r.repeatUntilDone)
+            .put("cooldown", r.cooldown).put("window", r.window)
+            .put("from", r.fromMinute).put("to", r.toMinute)
+            .put("days", JSONArray(r.days.sorted()))
+            .put("networks", JSONArray(r.networks))
+            .put("devices", JSONArray(r.devices.map { JSONObject().put("a", it.address).put("n", it.name) }))
+            .put("places", JSONArray(r.places))
+            .put("once", r.once)
+            .put("appPackage", r.appPackage).put("appLabel", r.appLabel).put("autoOpen", r.autoOpen)
+
+    fun ruleFrom(o: JSONObject): Rule {
         val days = o.getJSONArray("days")
         val source = Source.valueOf(o.optString("source", Source.BLUETOOTH.name))
         // До 0.4 у правилі була лише одна мережа, в address.

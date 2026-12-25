@@ -213,6 +213,16 @@
     <string name="hide_monitor_hint">Schalte dort die Benachrichtigungen aus. WLAN-Regeln funktionieren weiter</string>
     <string name="perm_battery">Akku: uneingeschränkt</string>
     <string name="perm_battery_hint">Damit Android die WLAN-Überwachung nicht stoppt</string>
+    <string name="backup">Sicherung</string>
+    <string name="backup_hint">Regeln, Orte, Autos, Ruhezeiten und Design in einer Datei. Sie enthält die Koordinaten deiner Orte, gib sie also nicht weiter.</string>
+    <string name="backup_save">In Datei speichern</string>
+    <string name="backup_restore">Wiederherstellen</string>
+    <string name="backup_saved">Sicherung gespeichert</string>
+    <string name="backup_failed">Sicherung konnte nicht gespeichert werden</string>
+    <string name="backup_bad">Das ist keine WhenThen-Sicherung oder die Datei ist beschädigt</string>
+    <string name="backup_restored">Aus der Sicherung wiederhergestellt</string>
+    <string name="restore_q">Aus dieser Sicherung wiederherstellen?</string>
+    <string name="restore_text">Gespeichert: %1$s. Regeln: %2$s, Orte: %3$s, Autos: %4$s. Sie ersetzen die aktuellen.</string>
     <string name="section_work">Aktivität</string>
     <string name="log_title">Protokoll</string>
     <string name="log_hint">Die letzten 200 Ereignisse: was ausgelöst und was übersprungen wurde und warum</string>

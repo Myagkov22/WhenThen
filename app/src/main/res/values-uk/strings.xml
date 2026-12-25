@@ -213,6 +213,16 @@
     <string name="hide_monitor_hint">Вимкніть там показ сповіщень. Правила Wi-Fi працюватимуть далі</string>
     <string name="perm_battery">Батарея: без обмежень</string>
     <string name="perm_battery_hint">Щоб Android не зупиняв стеження за Wi-Fi</string>
+    <string name="backup">Резервна копія</string>
+    <string name="backup_hint">Правила, місця, машини, тихі години й тема в одному файлі. Там є координати ваших місць, тож нікому його не надсилайте.</string>
+    <string name="backup_save">Зберегти у файл</string>
+    <string name="backup_restore">Відновити</string>
+    <string name="backup_saved">Копію збережено</string>
+    <string name="backup_failed">Не вдалося зберегти копію</string>
+    <string name="backup_bad">Це не копія WhenThen або файл пошкоджений</string>
+    <string name="backup_restored">Відновлено з копії</string>
+    <string name="restore_q">Відновити з цієї копії?</string>
+    <string name="restore_text">Збережено %1$s. Правил: %2$s, місць: %3$s, машин: %4$s. Вони замінять поточні.</string>
     <string name="section_work">Робота</string>
     <string name="log_title">Журнал спрацювань</string>
     <string name="log_hint">Останні 200 подій: що спрацювало, а що пропущено і чому</string>
