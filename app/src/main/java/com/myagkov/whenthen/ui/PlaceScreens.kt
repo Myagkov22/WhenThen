@@ -64,6 +64,7 @@ import kotlin.math.roundToInt
 
 /** До цієї відстані показуємо на карті і машину, і людину. */
 private const val BOTH_METERS = 20_000f
+private const val WALK_METERS = 3_000
 
 private val UKRAINE = Look(Spot(48.6, 31.4), 4.8)
 
@@ -374,16 +375,26 @@ fun ParkingScreen(nav: Nav) {
                 if (car.accuracy > RuleLogic.ROUGH_METERS) {
                     Hint(tr(R.string.parked_rough))
                 }
+                val at = "${car.lat},${car.lon}"
+                fun show(uri: String) = runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(uri)))
+                }.isSuccess
+                fun showPlace() {
+                    if (!show("geo:$at?q=$at(${Uri.encode(owner.name)})")) {
+                        Toast.makeText(context, tr(R.string.no_maps), Toast.LENGTH_LONG).show()
+                    }
+                }
                 Button(
                     onClick = {
-                        val at = "${car.lat},${car.lon}"
-                        val uri = Uri.parse("geo:$at?q=$at(${Uri.encode(owner.name)})")
-                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, uri)) }.onFailure {
-                            Toast.makeText(context, tr(R.string.no_maps), Toast.LENGTH_LONG).show()
-                        }
+                        // Google Maps, а без них браузер. Поруч ідемо пішки, далеко хай вирішують карти.
+                        val walk = if ((away ?: 0) < WALK_METERS) "&travelmode=walking" else ""
+                        if (!show("https://www.google.com/maps/dir/?api=1&destination=$at$walk")) showPlace()
                     },
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text(tr(R.string.open_in_maps)) }
+                ) { Text(tr(R.string.route_to_car)) }
+                TextButton(onClick = { showPlace() }, modifier = Modifier.fillMaxWidth()) {
+                    Text(tr(R.string.open_in_maps))
+                }
             }
         }
     }

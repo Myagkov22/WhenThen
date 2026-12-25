@@ -165,6 +165,7 @@
     <string name="parked_detail">Припарковано %1$s. Коло показує похибку: близько %2$s.</string>
     <string name="parked_rough">Місце приблизне: супутники було погано видно, наприклад на підземному паркінгу.</string>
     <string name="no_maps">Немає застосунку з картами</string>
+    <string name="route_to_car">Маршрут до машини</string>
     <string name="open_in_maps">Відкрити в картах</string>
     <string name="wifi_networks">Мережі Wi-Fi</string>
     <string name="networks_hint">Можна вибрати кілька: перехід між ними не вважатиметься виходом.</string>

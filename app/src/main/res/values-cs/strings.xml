@@ -165,6 +165,7 @@
     <string name="parked_detail">Zaparkováno: %1$s. Kruh ukazuje možnou odchylku: asi %2$s.</string>
     <string name="parked_rough">Místo je přibližné: signál satelitů byl slabý, například v podzemních garážích.</string>
     <string name="no_maps">Žádná aplikace s mapami</string>
+    <string name="route_to_car">Trasa k autu</string>
     <string name="open_in_maps">Otevřít v mapách</string>
     <string name="wifi_networks">Sítě Wi-Fi</string>
     <string name="networks_hint">Můžete vybrat více sítí: přechod mezi nimi se nepočítá jako odchod.</string>

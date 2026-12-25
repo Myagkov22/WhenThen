@@ -165,6 +165,7 @@
     <string name="parked_detail">Parcheggiata: %1$s. Il cerchio mostra il possibile errore: circa %2$s.</string>
     <string name="parked_rough">La posizione è approssimativa: il segnale satellitare era debole, ad esempio in un parcheggio sotterraneo.</string>
     <string name="no_maps">Nessuna app di mappe</string>
+    <string name="route_to_car">Percorso verso l’auto</string>
     <string name="open_in_maps">Apri nelle mappe</string>
     <string name="wifi_networks">Reti Wi-Fi</string>
     <string name="networks_hint">Puoi sceglierne più di una: passare dall’una all’altra non conta come uscita.</string>

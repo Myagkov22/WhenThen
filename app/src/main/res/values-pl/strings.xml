@@ -165,6 +165,7 @@
     <string name="parked_detail">Zaparkowano: %1$s. Okrąg pokazuje możliwy błąd: około %2$s.</string>
     <string name="parked_rough">Miejsce jest przybliżone: sygnał satelitarny był słaby, na przykład na parkingu podziemnym.</string>
     <string name="no_maps">Brak aplikacji z mapami</string>
+    <string name="route_to_car">Trasa do auta</string>
     <string name="open_in_maps">Otwórz w mapach</string>
     <string name="wifi_networks">Sieci Wi-Fi</string>
     <string name="networks_hint">Możesz wybrać kilka: przełączanie między nimi nie liczy się jako wyjście.</string>

@@ -165,6 +165,7 @@
     <string name="parked_detail">Parcată: %1$s. Cercul arată eroarea posibilă: circa %2$s.</string>
     <string name="parked_rough">Locul este aproximativ: semnalul sateliților era slab, de exemplu într-o parcare subterană.</string>
     <string name="no_maps">Nicio aplicație de hărți</string>
+    <string name="route_to_car">Traseu până la mașină</string>
     <string name="open_in_maps">Deschide în hărți</string>
     <string name="wifi_networks">Rețele Wi-Fi</string>
     <string name="networks_hint">Poți alege mai multe: trecerea între ele nu se consideră plecare.</string>

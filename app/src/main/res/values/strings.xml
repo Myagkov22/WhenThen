@@ -166,6 +166,7 @@
     <string name="parked_detail">Parked %1$s. The circle shows the possible error: about %2$s.</string>
     <string name="parked_rough">The spot is approximate: the satellite signal was weak, for example in underground parking.</string>
     <string name="no_maps">No map app found</string>
+    <string name="route_to_car">Route to the car</string>
     <string name="open_in_maps">Open in maps</string>
     <string name="wifi_networks">Wi-Fi networks</string>
     <string name="networks_hint">You can select several: switching between them won’t count as leaving.</string>

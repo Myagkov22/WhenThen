@@ -165,6 +165,7 @@
     <string name="parked_detail">Estacionado: %1$s. O círculo mostra o possível erro: cerca de %2$s.</string>
     <string name="parked_rough">O local é aproximado: o sinal dos satélites estava fraco, por exemplo em um estacionamento subterrâneo.</string>
     <string name="no_maps">Nenhum app de mapas</string>
+    <string name="route_to_car">Rota até o carro</string>
     <string name="open_in_maps">Abrir no mapa</string>
     <string name="wifi_networks">Redes Wi-Fi</string>
     <string name="networks_hint">Você pode escolher várias: alternar entre elas não conta como saída.</string>

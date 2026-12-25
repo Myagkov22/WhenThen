@@ -94,5 +94,6 @@ hold(50.4501,30.5234,6); openp(); hold(50.4501,30.5234,10); shot('at-car'); chec
 hold(49.8,30.1,8); openp(); hold(49.8,30.1,14); shot('far'); check('far distance','mi' in dist() or 'km' in dist(),dist()); print('D',dist())
 # перший вимір уже після відкриття, карту посунули самі
 sh('input keyevent 4'); time.sleep(1); sh(f'pm revoke {P} android.permission.ACCESS_BACKGROUND_LOCATION; pm revoke {P} android.permission.ACCESS_FINE_LOCATION; pm revoke {P} android.permission.ACCESS_COARSE_LOCATION'); openp(); time.sleep(6); shot('no-permission'); check('no permission ok',has('Open in maps')) if 'has' in globals() else None
+sh('am force-stop com.google.android.apps.maps'); tap('Route to the car',scroll=False); time.sleep(10); shot('route'); top=sh('dumpsys activity activities | grep -iE "topResumed|mResumed"'); print('TOP',top); check('route opens','maps' in top or 'chrome' in top.lower(),top)
 c=sh('logcat -d -b crash'); check('no crashes',P not in c,c[-3000:])
 print('TOTAL FAIL',len(bad),bad)

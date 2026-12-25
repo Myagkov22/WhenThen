@@ -165,6 +165,7 @@
     <string name="parked_detail">Garée : %1$s. Le cercle indique la marge d’erreur : environ %2$s.</string>
     <string name="parked_rough">La place est approximative : le signal satellite était faible, par exemple dans un parking souterrain.</string>
     <string name="no_maps">Aucune appli de cartes</string>
+    <string name="route_to_car">Itinéraire vers la voiture</string>
     <string name="open_in_maps">Ouvrir dans les cartes</string>
     <string name="wifi_networks">Réseaux Wi-Fi</string>
     <string name="networks_hint">Vous pouvez en choisir plusieurs : passer de l’un à l’autre ne compte pas comme un départ.</string>

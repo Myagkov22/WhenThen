@@ -165,6 +165,7 @@
     <string name="parked_detail">Park edildi: %1$s. Daire olası hatayı gösterir: yaklaşık %2$s.</string>
     <string name="parked_rough">Yer yaklaşıktır: uydu sinyali zayıftı, örneğin kapalı otoparkta.</string>
     <string name="no_maps">Harita uygulaması yok</string>
+    <string name="route_to_car">Arabaya yol tarifi</string>
     <string name="open_in_maps">Haritalarda aç</string>
     <string name="wifi_networks">Wi-Fi ağları</string>
     <string name="networks_hint">Birkaç tane seçebilirsiniz: aralarında geçiş, çıkış sayılmaz.</string>

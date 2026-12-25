@@ -165,6 +165,7 @@
     <string name="parked_detail">Geparkt: %1$s. Der Kreis zeigt die mögliche Abweichung: etwa %2$s.</string>
     <string name="parked_rough">Der Ort ist ungefähr: Das Satellitensignal war schwach, etwa in einer Tiefgarage.</string>
     <string name="no_maps">Keine Karten-App gefunden</string>
+    <string name="route_to_car">Route zum Auto</string>
     <string name="open_in_maps">In Karten öffnen</string>
     <string name="wifi_networks">WLAN-Netzwerke</string>
     <string name="networks_hint">Du kannst mehrere wählen: Ein Wechsel dazwischen zählt nicht als Verlassen.</string>
