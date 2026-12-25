@@ -119,6 +119,7 @@ object Geofences {
 
 class GeofenceReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        WifiMonitor.remember(context)
         val event = GeofencingEvent.fromIntent(intent) ?: return
         if (event.hasError()) {
             // Найчастіше – вимкнули геолокацію. Зони треба буде додати знову.

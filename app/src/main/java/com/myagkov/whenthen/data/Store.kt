@@ -71,6 +71,7 @@ object Store {
         )
         present = strings("present").toSet()
         fences = strings("fences").toSet()
+        seen = strings("seen")
         cars = readCars()
     }
 
@@ -231,6 +232,15 @@ object Store {
         if (seen.firstOrNull() == ssid) return
         seen = (listOf(ssid) + (seen - ssid)).take(10)
         prefs.edit().putString("seen", JSONArray(seen).toString()).commit()
+    }
+
+    /** До 0.8.6 останні мережі губилися при перезапуску. Один раз збираємо їх із журналу й правил. */
+    fun recallSeen(connectedText: String) {
+        if (prefs.getBoolean("seenRecalled", false)) return
+        val logged = log.sortedByDescending { it.time }.filter { it.system && it.what == connectedText }.map { it.rule }
+        val chosen = rules.filter { it.source == Source.WIFI }.flatMap { it.networks }
+        seen = (seen + logged + chosen).distinct().take(10)
+        prefs.edit().putString("seen", JSONArray(seen).toString()).putBoolean("seenRecalled", true).commit()
     }
 
     fun rule(id: Int): Rule? = rules.firstOrNull { it.id == id }

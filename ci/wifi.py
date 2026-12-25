@@ -78,17 +78,18 @@ def has(*w): t=' | '.join(x for q in nodes() for x in q[:2]); return all(i in t 
 
 def texts(): return [t for t,*_ in nodes() if t]
 def has(*w): t=' | '.join(x for q in nodes() for x in q[:2]); return all(i in t for i in w)
-def put(seen,rules_):
+def put(seen,rules_,recall=False,log_=None):
     sh(f'am force-stop {P}'); t=sh(f'cat {F}')
-    for k in ('seen','rules'): t=re.sub(r'\s*<string name="'+k+'">[^<]*</string>','',t)
-    t=t.replace('</map>','<string name="seen">'+esc(json.dumps(seen))+'</string><string name="rules">'+esc(json.dumps(rules_))+'</string></map>')
+    t=t.replace('<boolean name="seenRecalled" value="true" />','') if recall else t
+    for k in ('seen','rules')+(('log',) if recall else ()): t=re.sub(r'\s*<string name="'+k+'">[^<]*</string>','',t)
+    t=t.replace('</map>','<string name="seen">'+esc(json.dumps(seen))+'</string><string name="rules">'+esc(json.dumps(rules_))+'</string>'+('<string name="log">'+esc(json.dumps(log_))+'</string>' if log_ else '')+'</map>')
     open('p.xml','w').write(t); adb('push','p.xml','/data/local/tmp/p.xml'); sh(f'cp /data/local/tmp/p.xml {F}; chown {own} {F}; chmod 660 {F}; restorecon {F}')
 def reconnect(): sh('svc wifi disable'); time.sleep(8); sh('svc wifi enable'); time.sleep(25)
 names=[f'Net{i}' for i in range(1,11)]
 # без жодного правила: запис лише від системи, процес застосунку вбито
 put(names,[]); start(); time.sleep(5); check('now recorded',json.loads(pref('seen'))[0]=='AndroidWifi' and len(json.loads(pref('seen')))==10,pref('seen'))
 check('no service',P+'/.event.WifiService' not in sh(f'dumpsys activity services {P}'))
-sh('input keyevent 3'); time.sleep(3); sh('svc wifi disable'); time.sleep(8); sh(f'am kill {P}'); time.sleep(2); print('PID',sh(f'pidof {P}'))
+sh(f'am force-stop {P}'); start(); check('kept after restart',json.loads(pref('seen'))[:3]==['AndroidWifi','Net1','Net2'],pref('seen')); sh(f'am force-stop {P}; svc wifi disable'); time.sleep(8); start(); sh('input keyevent 3'); time.sleep(8); sh(f'am kill {P}'); time.sleep(2); print('PID',sh(f'pidof {P}'))
 x=sh(f'cat {F}').replace('AndroidWifi','Changed'); open('p.xml','w').write(x); sh(f'pkill -9 -f {P}'); time.sleep(1); print('PID2',sh(f'pidof {P}')); adb('push','p.xml','/data/local/tmp/p.xml'); sh(f'cp /data/local/tmp/p.xml {F}; chown {own} {F}; chmod 660 {F}; restorecon {F}')
 check('changed',json.loads(pref('seen'))[0]=='Changed',pref('seen')); sh('svc wifi enable'); ok=until(lambda:json.loads(pref('seen') or '[""]')[0]=='AndroidWifi',90); check('recorded in background',ok,pref('seen')); 
 # список у правилі
@@ -96,6 +97,8 @@ put(['AndroidWifi']+names,[rules[0]]); start(); tap('W',scroll=False); tap('Andr
 check('recent first',t.index('Recent connections')<t.index('AndroidWifi')<t.index('Net1')<t.index('Net2')); check('connected mark',has('Connected now')); check('no nearby before recent','Selected' not in t or t.index('Selected')>t.index('Net1'))
 tap('Net3',scroll=False); tap('Done (2)',scroll=False); time.sleep(1); check('picked old',has('Net3'),texts())
 sh('input keyevent 4'); time.sleep(1); shot('leave')
+now_=int(time.time()*1000)
+put([],[rules[0]],True,[dict(t=now_-1000,r='Office',w='Wi-Fi connected',s=True),dict(t=now_-2000,r='Office',w='no Wi-Fi for 2 minutes',s=True),dict(t=now_-3000,r='W',w='notification shown',s=False),dict(t=now_-4000,r='Cafe',w='Wi-Fi connected',s=True)]); start(); time.sleep(4); check('recalled from log',[x for x in json.loads(pref('seen')) if x!='AndroidWifi']==['Office','Cafe'],pref('seen'))
 put([],[rules[0]]); sh('svc wifi disable'); time.sleep(8); start(); tap('W',scroll=False); tap('AndroidWifi',scroll=False); time.sleep(2); shot('empty'); check('empty ok',has('fills up')); check('picked kept visible',has('AndroidWifi','Selected'),texts())
 # правило працює як раніше
 sh('svc wifi enable'); check('rule still fires',until(lambda:seen('W','shown'),120),log())
