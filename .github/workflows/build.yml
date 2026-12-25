@@ -6,7 +6,7 @@ permissions:
   contents: write
 jobs:
   test:
-    strategy: { fail-fast: false, matrix: { api: [35, 30], run: [1] } }
+    strategy: { fail-fast: false, matrix: { api: [36, 35, 30], run: [1] } }
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
