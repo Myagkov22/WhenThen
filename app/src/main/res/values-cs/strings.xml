@@ -225,9 +225,7 @@
     <string name="backup_restored">Obnoveno ze zálohy</string>
     <string name="restore_q">Obnovit z této zálohy?</string>
     <string name="restore_text">Uloženo %1$s. Pravidla: %2$s, místa: %3$s, auta: %4$s. Nahradí ta současná.</string>
-    <string name="section_work">Činnost</string>
     <string name="log_title">Záznam činnosti</string>
-    <string name="log_hint">Posledních 200 událostí: co se spustilo, co se přeskočilo a proč</string>
     <string name="section_updates">Aktualizace</string>
     <string name="update_notify">Upozornit na nové verze</string>
     <string name="update_notify_hint">Kontrola jednou denně, nezatěžuje baterii</string>

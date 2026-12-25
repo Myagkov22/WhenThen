@@ -225,9 +225,7 @@
     <string name="backup_restored">Restaurado do backup</string>
     <string name="restore_q">Restaurar deste backup?</string>
     <string name="restore_text">Salvo: %1$s. Regras: %2$s, lugares: %3$s, carros: %4$s. Eles substituirão os atuais.</string>
-    <string name="section_work">Atividade</string>
     <string name="log_title">Registro de atividades</string>
-    <string name="log_hint">Os últimos 200 eventos: o que foi ativado, o que foi ignorado e por quê</string>
     <string name="section_updates">Atualizações</string>
     <string name="update_notify">Avisar sobre novas versões</string>
     <string name="update_notify_hint">Verifica uma vez por dia, sem gastar bateria</string>

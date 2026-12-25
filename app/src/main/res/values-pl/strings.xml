@@ -225,9 +225,7 @@
     <string name="backup_restored">Przywrócono z kopii</string>
     <string name="restore_q">Przywrócić z tej kopii?</string>
     <string name="restore_text">Zapisano: %1$s. Reguły: %2$s, miejsca: %3$s, auta: %4$s. Zastąpią obecne.</string>
-    <string name="section_work">Działanie</string>
     <string name="log_title">Dziennik zdarzeń</string>
-    <string name="log_hint">Ostatnie 200 zdarzeń: co zadziałało, co pominięto i dlaczego</string>
     <string name="section_updates">Aktualizacje</string>
     <string name="update_notify">Powiadamiaj o nowych wersjach</string>
     <string name="update_notify_hint">Sprawdza raz dziennie, nie obciąża baterii</string>

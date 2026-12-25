@@ -225,9 +225,7 @@
     <string name="backup_restored">Відновлено з копії</string>
     <string name="restore_q">Відновити з цієї копії?</string>
     <string name="restore_text">Збережено %1$s. Правил: %2$s, місць: %3$s, машин: %4$s. Вони замінять поточні.</string>
-    <string name="section_work">Робота</string>
     <string name="log_title">Журнал спрацювань</string>
-    <string name="log_hint">Останні 200 подій: що спрацювало, а що пропущено і чому</string>
     <string name="section_updates">Оновлення</string>
     <string name="update_notify">Повідомляти про нові версії</string>
     <string name="update_notify_hint">Перевірка раз на добу, батареї не шкодить</string>

@@ -225,9 +225,7 @@
     <string name="backup_restored">Restaurat din copie</string>
     <string name="restore_q">Restaurezi din această copie?</string>
     <string name="restore_text">Salvată: %1$s. Reguli: %2$s, locuri: %3$s, mașini: %4$s. Le vor înlocui pe cele actuale.</string>
-    <string name="section_work">Activitate</string>
     <string name="log_title">Jurnal de activitate</string>
-    <string name="log_hint">Ultimele 200 de evenimente: ce s-a declanșat, ce s-a omis și de ce</string>
     <string name="section_updates">Actualizări</string>
     <string name="update_notify">Anunță versiunile noi</string>
     <string name="update_notify_hint">Verifică o dată pe zi, nu consumă bateria</string>

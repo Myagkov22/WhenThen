@@ -225,9 +225,7 @@
     <string name="backup_restored">Restaurado desde la copia</string>
     <string name="restore_q">¿Restaurar desde esta copia?</string>
     <string name="restore_text">Guardada: %1$s. Reglas: %2$s, lugares: %3$s, coches: %4$s. Reemplazarán los actuales.</string>
-    <string name="section_work">Actividad</string>
     <string name="log_title">Registro de actividad</string>
-    <string name="log_hint">Los últimos 200 eventos: qué se activó, qué se omitió y por qué</string>
     <string name="section_updates">Actualizaciones</string>
     <string name="update_notify">Avisar de nuevas versiones</string>
     <string name="update_notify_hint">Comprueba una vez al día, sin gastar batería</string>

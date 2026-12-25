@@ -225,9 +225,7 @@
     <string name="backup_restored">Yedekten geri yüklendi</string>
     <string name="restore_q">Bu yedekten geri yüklensin mi?</string>
     <string name="restore_text">Kaydedildi: %1$s. Kurallar: %2$s, yerler: %3$s, arabalar: %4$s. Mevcut olanların yerini alacaklar.</string>
-    <string name="section_work">Etkinlik</string>
     <string name="log_title">Etkinlik günlüğü</string>
-    <string name="log_hint">Son 200 olay: ne çalıştı, ne atlandı ve neden</string>
     <string name="section_updates">Güncellemeler</string>
     <string name="update_notify">Yeni sürümleri bildir</string>
     <string name="update_notify_hint">Günde bir kez kontrol eder, pili tüketmez</string>

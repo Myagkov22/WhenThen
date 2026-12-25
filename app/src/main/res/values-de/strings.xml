@@ -225,9 +225,7 @@
     <string name="backup_restored">Aus der Sicherung wiederhergestellt</string>
     <string name="restore_q">Aus dieser Sicherung wiederherstellen?</string>
     <string name="restore_text">Gespeichert: %1$s. Regeln: %2$s, Orte: %3$s, Autos: %4$s. Sie ersetzen die aktuellen.</string>
-    <string name="section_work">Aktivität</string>
     <string name="log_title">Protokoll</string>
-    <string name="log_hint">Die letzten 200 Ereignisse: was ausgelöst und was übersprungen wurde und warum</string>
     <string name="section_updates">Updates</string>
     <string name="update_notify">Über neue Versionen informieren</string>
     <string name="update_notify_hint">Prüft einmal am Tag, schont den Akku</string>
