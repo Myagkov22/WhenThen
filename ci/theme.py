@@ -87,7 +87,9 @@ tap('Where’s the car',scroll=False); time.sleep(8); shot('map'); check('one ca
 cars([saved,unsaved]); tap('Where’s the car',scroll=False); shot('two-menu'); check('two cars list',has('Skoda',saved['name'])); tap(saved['name'],scroll=False); time.sleep(3); check('two cars open',has(saved['name'])); sh('input keyevent 4'); time.sleep(2)
 night(True); start(); check('dark by phone',dark()); shot('saved-dark'); night(False); check('light again',not dark())
 def choose(cur,new):
-    tap('Theme'); 
+    for _ in range(8):
+        if any(t=='Theme' and int(e)<1700 for t,d,a,b,c,e in nodes()): break
+        sh('input swipe 500 1400 500 1000 500'); time.sleep(1)
     ns=nodes(); y=next((int(e) for t,d,a,b,c,e in ns if t=='Theme'),None)
     c=[(int(a),int(b),int(c2),int(e)) for t,d,a,b,c2,e in ns if t==cur and int(b)>=(y or 0)]
     c=min(c,key=lambda q:q[1]); sh(f'input tap {(c[0]+c[2])//2} {(c[1]+c[3])//2}'); time.sleep(2); shot('dialog'); tap(new,scroll=False); time.sleep(4)
