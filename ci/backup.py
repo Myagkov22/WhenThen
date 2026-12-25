@@ -96,9 +96,12 @@ def pick(name):
         if c: break
         tap('Show roots',scroll=False); tap('Downloads',scroll=False); time.sleep(3); shot('roots')
     a=c[0]; x,y=(int(a[2])+int(a[4]))//2,(int(a[3])+int(a[5]))//2
-    for dy,ms in ((0,0),(0,90),(-250,90),(-250,0)):
-        if not any(n[0]==name for n in nodes()): break
-        sh(f'input swipe {x} {y+dy} {x} {y+dy} {ms}' if ms else f'input tap {x} {y+dy}'); print('file',a,dy,ms); time.sleep(4)
+    if API>30: sh(f'input tap {x} {y}')
+    else:
+        for q in range(25):
+            sh('input keyevent '+('61' if q<12 else '20' if q%2 else '22')); time.sleep(.6); sh('uiautomator dump /sdcard/u.xml'); X=sh('cat /sdcard/u.xml')
+            f=[tuple(map(int,m)) for m in re.findall(r'focused="true"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',X)]; print('focus',q,f)
+            if any(l<=x<=r and u<=y<=d and (r-l)<700 for l,u,r,d in f): sh('input keyevent 66'); break
     time.sleep(4)
 # скасування нічого не змінює
 pick(base_); shot('confirm'); check('confirm shown',has('Restore from this backup?')); check('counts',any('Rules: 5, places: 1, cars: 1' in t for t,*_ in nodes())); tap('Cancel',scroll=False); check('cancel keeps',names()==before)
