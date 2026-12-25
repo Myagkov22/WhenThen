@@ -161,8 +161,43 @@ object Notifier {
 
     fun snooze(context: Context, id: Int) {
         NotificationManagerCompat.from(context).cancel(id)
-        val alarms = context.getSystemService(AlarmManager::class.java)
         val at = System.currentTimeMillis() + SNOOZE_MS
+        Store.setSnoozed(id, at)
+        remindAt(context, id, at)
+    }
+
+    /** Після перезавантаження чи оновлення повертаємо те, що система забула. */
+    fun restore(context: Context) {
+        // Android 16 додає власні групові сповіщення з тими самими номерами, але з позначкою.
+        val visible = context.getSystemService(NotificationManager::class.java).activeNotifications
+            .filter { it.tag == null }.map { it.id }
+        val now = System.currentTimeMillis()
+        Store.rules.forEach { rule ->
+            val until = Store.snoozedUntil(rule.id)
+            when (RuleLogic.restore(rule, Store.isActive(rule.id), until, Store.firedAt(rule.id), rule.id in visible, now)) {
+                RuleLogic.Restore.NOTHING -> if (until > 0) Store.setSnoozed(rule.id, 0)
+                RuleLogic.Restore.WAIT -> remindAt(context, rule.id, until)
+                RuleLogic.Restore.REMIND_NOW -> remind(context, rule)
+                RuleLogic.Restore.SHOW_AGAIN -> show(context, rule, quiet = true)
+            }
+        }
+    }
+
+    /** Будильник міг загубитися й інакше, наприклад після примусової зупинки застосунку. */
+    fun remindOverdue(context: Context) {
+        val late = System.currentTimeMillis() - 60_000L
+        Store.rules.filter { Store.isActive(it.id) && Store.snoozedUntil(it.id) in 1..late }
+            .forEach { remind(context, it) }
+    }
+
+    /** Відкладене нагадування настало. */
+    fun remind(context: Context, rule: Rule) {
+        Store.setSnoozed(rule.id, 0)
+        if (show(context, rule)) Store.addLog(rule, tr(R.string.log_again))
+    }
+
+    private fun remindAt(context: Context, id: Int, at: Long) {
+        val alarms = context.getSystemService(AlarmManager::class.java)
         val intent = action(context, ActionReceiver.REMIND, id)
         if (Build.VERSION.SDK_INT < 31 || alarms.canScheduleExactAlarms()) {
             alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, intent)
@@ -174,6 +209,7 @@ object Notifier {
     /** Прибирає і саме сповіщення, і відкладене нагадування. */
     fun cancel(context: Context, id: Int) {
         NotificationManagerCompat.from(context).cancel(id)
+        Store.setSnoozed(id, 0)
         context.getSystemService(AlarmManager::class.java)
             .cancel(action(context, ActionReceiver.REMIND, id))
     }

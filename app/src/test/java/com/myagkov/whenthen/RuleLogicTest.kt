@@ -74,6 +74,28 @@ class RuleLogicTest {
         assertEquals(150, RuleLogic.RADII[RuleLogic.radiusIndex(150)])
     }
 
+    @Test fun restoreAfterReboot() {
+        val r = Rule(id = 1)
+        fun restore(rule: Rule = r, active: Boolean = true, until: Long = 0, fired: Long = t0, visible: Boolean = false) =
+            RuleLogic.restore(rule, active, until, fired, visible, t0 + 60_000)
+        assertEquals(RuleLogic.Restore.WAIT, restore(until = t0 + 300_000))
+        assertEquals(RuleLogic.Restore.REMIND_NOW, restore(until = t0 + 30_000))
+        assertEquals(RuleLogic.Restore.NOTHING, restore(active = false, until = t0 + 300_000))
+        assertEquals(RuleLogic.Restore.SHOW_AGAIN, restore())
+        assertEquals(RuleLogic.Restore.NOTHING, restore(visible = true))
+        assertEquals(RuleLogic.Restore.NOTHING, restore(fired = t0 - 13 * 3_600_000L))
+        assertEquals(RuleLogic.Restore.SHOW_AGAIN, restore(r.copy(repeatUntilDone = true), fired = t0 - 48 * 3_600_000L))
+    }
+
+    @Test fun dailyUpdateCheckIsNotPostponedByRestarts() {
+        val day = RuleLogic.DAY_MS
+        assertEquals(t0 + day, RuleLogic.nextUpdateCheck(t0, t0 + 3_600_000))
+        assertEquals(t0 + day, RuleLogic.nextUpdateCheck(t0, t0 + 20 * 3_600_000))
+        assertTrue(RuleLogic.nextUpdateCheck(t0, t0 + 2 * day) in t0 + 2 * day..t0 + 2 * day + 3_600_000)
+        assertTrue(RuleLogic.nextUpdateCheck(0, t0) > t0)
+        assertTrue(RuleLogic.nextUpdateCheck(t0 + day, t0) <= t0 + day) // годинник перевели назад
+    }
+
     @Test fun parkedPoint() {
         val exact = ParkedCar(50.45, 30.52, 12, t0)
         val rough = ParkedCar(50.4503, 30.52, 60, t0 + 60_000)

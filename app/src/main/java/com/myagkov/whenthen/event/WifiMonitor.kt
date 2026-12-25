@@ -255,6 +255,7 @@ class StartReceiver : BroadcastReceiver() {
                 WifiMonitor.sync(context, baseline = false)
                 Geofences.sync(context, force = true)
                 Triggers.schedule(context)
+                Notifier.restore(context)
             }
             // Назви каналів сповіщень у налаштуваннях телефона – новою мовою.
             Intent.ACTION_LOCALE_CHANGED -> Notifier.createChannels(context)

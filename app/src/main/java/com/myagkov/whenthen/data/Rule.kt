@@ -134,6 +134,30 @@ object RuleLogic {
     fun mergePlaces(found: List<Place>): List<Place> =
         found.map { it.copy(id = 0) }.distinct().mapIndexed { index, place -> place.copy(id = index + 1) }
 
+    const val DAY_MS = 24 * 60 * 60_000L
+
+    /** Непрочитане нагадування старше за пів доби після перезавантаження вже не повертаємо. */
+    private const val STALE_MS = DAY_MS / 2
+
+    enum class Restore { NOTHING, REMIND_NOW, WAIT, SHOW_AGAIN }
+
+    /**
+     * Перезавантаження телефона й оновлення застосунку стирають і будильники, і сповіщення.
+     * Що зробити з нагадуванням, на яке ще не відреагували. [snoozedUntil] 0 – не відкладали.
+     */
+    fun restore(rule: Rule, active: Boolean, snoozedUntil: Long, firedAt: Long, visible: Boolean, now: Long): Restore = when {
+        !active -> Restore.NOTHING
+        snoozedUntil > now -> Restore.WAIT
+        snoozedUntil > 0 -> Restore.REMIND_NOW
+        visible -> Restore.NOTHING
+        rule.repeatUntilDone || now - firedAt in 0..STALE_MS -> Restore.SHOW_AGAIN
+        else -> Restore.NOTHING
+    }
+
+    /** Коли перевірити оновлення: через добу після останньої перевірки, а не після запуску. */
+    fun nextUpdateCheck(checkedAt: Long, now: Long): Long =
+        if (checkedAt !in 1..now) now + DAY_MS / 24 else maxOf(checkedAt + DAY_MS, now + DAY_MS / 96)
+
     /** Точність, з якою пошук місця можна закінчувати, і точність, яку вважаємо приблизною. */
     const val GOOD_METERS = 15
     const val ROUGH_METERS = 50

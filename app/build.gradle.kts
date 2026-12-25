@@ -18,7 +18,7 @@ android {
         resourceConfigurations += listOf("en", "uk", "cs", "de", "es", "fr", "it", "pl", "pt", "ro", "tr")
         ndk { abiFilters += "arm64-v8a" }
         versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.8.1"
+        versionName = "0.8.2"
     }
 
     signingConfigs {

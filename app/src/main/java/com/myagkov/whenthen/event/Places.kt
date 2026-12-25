@@ -2,17 +2,20 @@ package com.myagkov.whenthen.event
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.location.Location
+import android.location.LocationManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import androidx.core.content.ContextCompat
+import androidx.core.location.LocationManagerCompat
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.gms.location.Geofence
 import com.google.android.gms.location.GeofencingEvent
@@ -31,6 +34,11 @@ import com.myagkov.whenthen.tr
 
 /** Зони на карті. Стежить система, тому GPS постійно не працює. */
 object Geofences {
+    private const val RETRY_MS = 15 * 60_000L
+
+    /** Про одну й ту саму невдачу пишемо в журнал один раз, а не щочверть години. */
+    private var complained = false
+
     /** [force] – після перезавантаження телефона система забуває всі зони. */
     @SuppressLint("MissingPermission")
     fun sync(context: Context, force: Boolean = false) {
@@ -49,6 +57,7 @@ object Geofences {
 
         val fresh = wanted.filterKeys { it !in known }
         if (fresh.isEmpty() || !Locations.allowed(context)) return
+        if (!Locations.enabled(context)) return retryLater(context)
         val request = GeofencingRequest.Builder()
             // 0: якщо ви вже в зоні, коли створюєте правило, пуш не потрібен.
             .setInitialTrigger(0)
@@ -65,11 +74,33 @@ object Geofences {
             .build()
         runCatching {
             client.addGeofences(request, intent(context))
-                .addOnSuccessListener { Store.updateFences(Store.fences + fresh.keys) }
+                .addOnSuccessListener {
+                    complained = false
+                    Store.updateFences(Store.fences + fresh.keys)
+                }
                 .addOnFailureListener {
-                    Store.addSystemLog(tr(R.string.log_places), tr(R.string.log_zone_rejected, it.message.orEmpty()))
+                    if (!complained) {
+                        Store.addSystemLog(tr(R.string.log_places), tr(R.string.log_zone_rejected, it.message.orEmpty()))
+                    }
+                    complained = true
+                    retryLater(context)
                 }
         }
+    }
+
+    /**
+     * Геолокацію вимкнено, і система забула зони, або вона ще не готова після запуску телефона.
+     * Повідомлення про повернення геолокації Android нам не надішле, тож пробуємо самі,
+     * щоразу як телефон і так не спить.
+     */
+    fun retryLater(context: Context) {
+        context.getSystemService(AlarmManager::class.java).set(
+            AlarmManager.RTC, System.currentTimeMillis() + RETRY_MS,
+            PendingIntent.getBroadcast(
+                context, 1, Intent(context, StartReceiver::class.java).setAction(Triggers.ACTION_TICK),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            ),
+        )
     }
 
     /** Літера відрізняє зони місць від зон правил, які лишилися від версій до 0.7. */
@@ -92,6 +123,7 @@ class GeofenceReceiver : BroadcastReceiver() {
             // Найчастіше – вимкнули геолокацію. Зони треба буде додати знову.
             Store.updateFences(emptySet())
             Store.addSystemLog(tr(R.string.log_places), tr(R.string.log_places_stopped))
+            Geofences.retryLater(context)
             return
         }
         val ids = event.triggeringGeofences.orEmpty().mapNotNull { Geofences.placeId(it.requestId) }.distinct()
@@ -108,6 +140,9 @@ object Locations {
     fun allowed(context: Context): Boolean = ContextCompat.checkSelfPermission(
         context, Manifest.permission.ACCESS_FINE_LOCATION
     ) == PackageManager.PERMISSION_GRANTED
+
+    fun enabled(context: Context): Boolean =
+        LocationManagerCompat.isLocationEnabled(context.getSystemService(LocationManager::class.java))
 
     fun allowedInBackground(context: Context): Boolean = allowed(context) &&
         (Build.VERSION.SDK_INT < 29 || ContextCompat.checkSelfPermission(
