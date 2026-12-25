@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,8 +44,9 @@ import com.myagkov.whenthen.tr
 fun NetworkScreen(nav: Nav) {
     val context = LocalContext.current
     val now = remember(nav.resumed) { WifiMonitor.currentSsid(context) }
-    val seen = Store.seen.filter { it != now }
-    val nearby = remember(nav.resumed) { WifiMonitor.nearby(context) }.filter { it != now && it !in seen }.take(15)
+    LaunchedEffect(now) { now?.let(Store::markSeen) }
+    val recent = (listOfNotNull(now) + (Store.seen - setOfNotNull(now))).take(10)
+    val nearby = remember(nav.resumed) { WifiMonitor.nearby(context) }.filter { it !in recent }.take(15)
     var typed by remember { mutableStateOf("") }
 
     var picked by remember { mutableStateOf(nav.draft.networks) }
@@ -54,7 +56,7 @@ fun NetworkScreen(nav: Nav) {
     }
 
     // Вписані вручну та мережі, яких зараз не видно.
-    val other = picked.filter { it != now && it !in seen && it !in nearby }
+    val other = picked.filter { it !in recent && it !in nearby }
 
     Page(
         title = tr(R.string.wifi_networks),
@@ -79,9 +81,9 @@ fun NetworkScreen(nav: Nav) {
         ) {
             item { LocationAccess(nav) }
             item { Hint(tr(R.string.networks_hint)) }
+            networks(tr(R.string.seen_before), recent, picked, ::toggle, now)
+            if (recent.size < 3) item { Hint(tr(R.string.recent_hint)) }
             networks(tr(R.string.selected), other, picked, ::toggle)
-            if (now != null) networks(tr(R.string.connected_now), listOf(now), picked, ::toggle)
-            networks(tr(R.string.seen_before), seen, picked, ::toggle)
             networks(tr(R.string.nearby), nearby, picked, ::toggle)
             item {
                 SectionTitle(tr(R.string.or_type))
@@ -102,7 +104,13 @@ fun NetworkScreen(nav: Nav) {
     }
 }
 
-private fun LazyListScope.networks(title: String, list: List<String>, selected: List<String>, onPick: (String) -> Unit) {
+private fun LazyListScope.networks(
+    title: String,
+    list: List<String>,
+    selected: List<String>,
+    onPick: (String) -> Unit,
+    now: String? = null,
+) {
     if (list.isEmpty()) return
     item { SectionTitle(title) }
     items(list, key = { "$title/$it" }) { ssid ->
@@ -113,7 +121,10 @@ private fun LazyListScope.networks(title: String, list: List<String>, selected: 
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 RoundIcon(R.drawable.ic_wifi, active = ssid in selected)
-                Text(ssid, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Column(Modifier.weight(1f)) {
+                    Text(ssid, style = MaterialTheme.typography.bodyLarge)
+                    if (ssid == now) Hint(tr(R.string.connected_now))
+                }
                 Checkbox(checked = ssid in selected, onCheckedChange = null)
             }
         }

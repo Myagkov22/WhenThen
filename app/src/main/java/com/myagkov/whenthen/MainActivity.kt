@@ -24,6 +24,7 @@ import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.event.Notifier
 import com.myagkov.whenthen.event.Triggers
 import com.myagkov.whenthen.event.Updates
+import com.myagkov.whenthen.event.WifiMonitor
 import com.myagkov.whenthen.ui.AccessScreen
 import com.myagkov.whenthen.ui.AppScreen
 import com.myagkov.whenthen.ui.AppTheme
@@ -109,6 +110,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyTheme()
+        WifiMonitor.remember(this)
         if (savedInstanceState == null) acknowledge(intent)
         Notifier.createChannels(this) // мову могли змінити
         setContent {

@@ -104,6 +104,10 @@
             android:exported="false" />
 
         <receiver
+            android:name=".event.WifiSeenReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name=".event.StartReceiver"
             android:exported="false">
             <intent-filter>

@@ -172,7 +172,8 @@
     <string name="selected">Вибрано</string>
     <string name="connected_now">Підключено зараз</string>
     <string name="device_connected_now">підключено зараз</string>
-    <string name="seen_before">Застосунок уже бачив</string>
+    <string name="seen_before">Останні підключення</string>
+    <string name="recent_hint">Android не показує застосункам минулі підключення, тож список поповнюється з кожною новою мережею.</string>
     <string name="nearby">Поруч</string>
     <string name="or_type">Або введіть назву вручну</string>
     <string name="network_name">Назва мережі</string>

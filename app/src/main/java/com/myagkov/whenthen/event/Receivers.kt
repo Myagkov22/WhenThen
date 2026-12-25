@@ -17,6 +17,7 @@ class BluetoothReceiver : BroadcastReceiver() {
             BluetoothDevice.ACTION_ACL_DISCONNECTED -> false
             else -> return
         }
+        WifiMonitor.remember(context)
         val device = IntentCompat.getParcelableExtra(
             intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java
         ) ?: return
