@@ -253,6 +253,10 @@
     <string name="kind_speaker">Lautsprecher</string>
     <string name="kind_watch">Uhr</string>
     <string name="kind_other">Bluetooth-Gerät</string>
+    <string name="look">Aussehen und Sprache</string>
+    <string name="off">Aus</string>
+    <string name="access_ok">Alles erteilt</string>
+    <string name="access_missing">Zu prüfen: %1$s</string>
     <string name="theme">Design</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>

@@ -253,6 +253,10 @@
     <string name="kind_speaker">Enceinte</string>
     <string name="kind_watch">Montre</string>
     <string name="kind_other">Appareil Bluetooth</string>
+    <string name="look">Apparence et langue</string>
+    <string name="off">Désactivé</string>
+    <string name="access_ok">Tout est accordé</string>
+    <string name="access_missing">À vérifier : %1$s</string>
     <string name="theme">Thème</string>
     <string name="theme_light">Clair</string>
     <string name="theme_dark">Sombre</string>

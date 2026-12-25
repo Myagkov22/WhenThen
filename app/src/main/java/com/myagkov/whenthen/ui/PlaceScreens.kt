@@ -66,6 +66,9 @@ import kotlin.math.roundToInt
 private const val BOTH_METERS = 20_000f
 private const val WALK_METERS = 3_000
 
+/** Ближче відстань менша за похибку, показувати її немає сенсу. */
+private const val NEAR_METERS = 10
+
 private val UKRAINE = Look(Spot(48.6, 31.4), 4.8)
 
 /** Масштаб, за якого коло займає більшу частину карти завширшки близько 330 dp. */
@@ -370,7 +373,7 @@ fun ParkingScreen(nav: Nav) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 LocationAccess(nav)
                 Text(owner.name, style = MaterialTheme.typography.titleMedium)
-                away?.let { Text(tr(R.string.to_car, distanceText(it)), style = MaterialTheme.typography.bodyLarge) }
+                away?.takeIf { it >= NEAR_METERS }?.let { Text(tr(R.string.to_car, distanceText(it)), style = MaterialTheme.typography.bodyLarge) }
                 Hint(tr(R.string.parked_detail, dateTimeText(car.time), distanceText(car.accuracy)))
                 if (car.accuracy > RuleLogic.ROUGH_METERS) {
                     Hint(tr(R.string.parked_rough))

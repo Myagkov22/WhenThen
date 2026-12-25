@@ -253,6 +253,10 @@
     <string name="kind_speaker">Caixa de som</string>
     <string name="kind_watch">Relógio</string>
     <string name="kind_other">Dispositivo Bluetooth</string>
+    <string name="look">Aparência e idioma</string>
+    <string name="off">Desativado</string>
+    <string name="access_ok">Tudo permitido</string>
+    <string name="access_missing">Precisam de atenção: %1$s</string>
     <string name="theme">Tema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Escuro</string>

@@ -107,10 +107,11 @@ fun MapCanvas(
                 )
                 loaded.addSource(GeoJsonSource("me"))
                 if (parking) {
-                    loaded.addImage("parking", parkingSign(context))
+                    // Просто «parking» уже є серед значків самої карти.
+                    loaded.addImage("whenthen-parking", parkingSign(context))
                     loaded.addLayer(
                         SymbolLayer("point-sign", "point").withProperties(
-                            PropertyFactory.iconImage("parking"),
+                            PropertyFactory.iconImage("whenthen-parking"),
                             PropertyFactory.iconAllowOverlap(true),
                             PropertyFactory.iconIgnorePlacement(true),
                         )

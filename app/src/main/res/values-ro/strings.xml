@@ -253,6 +253,10 @@
     <string name="kind_speaker">Boxă</string>
     <string name="kind_watch">Ceas</string>
     <string name="kind_other">Dispozitiv Bluetooth</string>
+    <string name="look">Aspect și limbă</string>
+    <string name="off">Dezactivat</string>
+    <string name="access_ok">Totul este permis</string>
+    <string name="access_missing">Necesită atenție: %1$s</string>
     <string name="theme">Temă</string>
     <string name="theme_light">Luminoasă</string>
     <string name="theme_dark">Întunecată</string>

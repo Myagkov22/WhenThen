@@ -78,6 +78,7 @@ def has(*w): t=' | '.join(x for q in nodes() for x in q[:2]); return all(i in t 
 saved=dict(address='00:11',name='Mazda',parked=dict(lat=50.4501,lon=30.5234,acc=35,t=int(time.time()*1000)-3600000))
 sh(f'am force-stop {P}'); t=sh(f'cat {F}'); t=re.sub(r'\s*<string name="cars">[^<]*</string>','',t).replace('</map>','<string name="cars">'+esc(json.dumps([saved]))+'</string></map>')
 open('p.xml','w').write(t); adb('push','p.xml','/data/local/tmp/p.xml'); sh(f'cp /data/local/tmp/p.xml {F}; chown {own} {F}; chmod 660 {F}; restorecon {F}')
+def has(*w): t=' | '.join(x for q in nodes() for x in q[:2]); return all(i in t for i in w)
 def texts(): return [t for t,*_ in nodes() if t]
 def dist(): 
     m=[t for t in texts() if 'to the car' in t]; return m[0] if m else ''
@@ -88,12 +89,18 @@ def hold(lat,lon,sec):
 hold(50.4483,30.5234,6); openp(); hold(50.4483,30.5234,12); shot('200m'); d=dist(); check('distance 200 m','ft' in d or ' m ' in d,texts()); print('D',d)
 hold(50.4497,30.5234,12); shot('45m'); d2=dist(); check('distance follows',d2!=d and bool(d2),(d,d2)); print('D',d2)
 sh('input swipe 500 1000 300 700 300'); time.sleep(2); a=subprocess.run(['adb','exec-out','screencap'],capture_output=True).stdout; shot('moved')
-sh('input keyevent 3'); time.sleep(4); r=sh(f'dumpsys location | grep -i {P}'); print('LOC bg',r[:1500]); 
+sh('input keyevent 3'); time.sleep(4); r=sh(f'dumpsys location | grep -i {P}'); pass; 
 start(); hold(50.4497,30.5234,6); check('back works',bool(dist())); sh('input keyevent 4'); time.sleep(2)
-hold(50.4501,30.5234,6); openp(); hold(50.4501,30.5234,10); shot('at-car'); check('at car',bool(dist()),texts())
+hold(50.4501,30.5234,6); openp(); hold(50.4501,30.5234,10); shot('at-car'); check('at car no zero',not dist(),texts())
 hold(49.8,30.1,8); openp(); hold(49.8,30.1,14); shot('far'); check('far distance','mi' in dist() or 'km' in dist(),dist()); print('D',dist())
 # перший вимір уже після відкриття, карту посунули самі
-sh('input keyevent 4'); time.sleep(1); sh(f'pm revoke {P} android.permission.ACCESS_BACKGROUND_LOCATION; pm revoke {P} android.permission.ACCESS_FINE_LOCATION; pm revoke {P} android.permission.ACCESS_COARSE_LOCATION'); openp(); time.sleep(6); shot('no-permission'); check('no permission ok',has('Open in maps')) if 'has' in globals() else None
+sh('input keyevent 4'); time.sleep(1); sh(f'pm revoke {P} android.permission.ACCESS_BACKGROUND_LOCATION; pm revoke {P} android.permission.ACCESS_FINE_LOCATION; pm revoke {P} android.permission.ACCESS_COARSE_LOCATION'); openp(); time.sleep(6); shot('no-permission'); check('no permission ok',has('Open in maps'))
 sh('am force-stop com.google.android.apps.maps'); tap('Route to the car',scroll=False); time.sleep(10); shot('route'); top=sh('dumpsys activity activities | grep -iE "topResumed|mResumed"'); print('TOP',top); check('route opens','maps' in top or 'chrome' in top.lower(),top)
+d=sh(f'dumpsys location'); i=d.find('Historical'); print('ACTIVE',[l for l in d[:i].splitlines() if P in l][:5])
+start(); tap('Settings',scroll=False) if has('Rules') else (sh('input keyevent 4'),time.sleep(2),tap('Settings',scroll=False)); shot('settings'); print('SET',texts())
+for a,w in (('Quiet hours','Quiet hours'),('Where I parked','Mazda'),('Appearance and language','Theme'),('Permissions','Notifications'),('Backup','Save to file'),('Activity log','Log'),('Updates','Version 0.8.5')):
+    tap(a,scroll=False); time.sleep(1); shot(a.split()[0]); check('page '+a,has(w) or any(w in t for t in texts()),texts()); sh('input keyevent 4'); time.sleep(1.5); check('back '+a,has('Settings','Activity log'))
+tap('Where I parked',scroll=False); tap('Change',scroll=False); shot('choose'); sh('input keyevent 4'); time.sleep(1.5); check('back to cars',has('Where I parked')); sh('input keyevent 4'); time.sleep(1.5)
+tap('Appearance and language',scroll=False); tap('Same as phone',scroll=False); tap('Dark',scroll=False); time.sleep(4); check('theme from page',pref('theme')=='dark' and has('Theme')); sh('input keyevent 4'); time.sleep(2); shot('settings-dark'); check('theme state',any('Dark' in t for t in texts()),texts())
 c=sh('logcat -d -b crash'); check('no crashes',P not in c,c[-3000:])
 print('TOTAL FAIL',len(bad),bad)

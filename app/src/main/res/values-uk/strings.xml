@@ -253,6 +253,10 @@
     <string name="kind_speaker">Колонка</string>
     <string name="kind_watch">Годинник</string>
     <string name="kind_other">Пристрій Bluetooth</string>
+    <string name="look">Вигляд і мова</string>
+    <string name="off">Вимкнено</string>
+    <string name="access_ok">Усе надано</string>
+    <string name="access_missing">Потребують уваги: %1$s</string>
     <string name="theme">Тема</string>
     <string name="theme_light">Світла</string>
     <string name="theme_dark">Темна</string>

@@ -253,6 +253,10 @@
     <string name="kind_speaker">Reproduktor</string>
     <string name="kind_watch">Hodinky</string>
     <string name="kind_other">Zařízení Bluetooth</string>
+    <string name="look">Vzhled a jazyk</string>
+    <string name="off">Vypnuto</string>
+    <string name="access_ok">Vše povoleno</string>
+    <string name="access_missing">Vyžaduje pozornost: %1$s</string>
     <string name="theme">Motiv</string>
     <string name="theme_light">Světlý</string>
     <string name="theme_dark">Tmavý</string>

@@ -253,6 +253,10 @@
     <string name="kind_speaker">Głośnik</string>
     <string name="kind_watch">Zegarek</string>
     <string name="kind_other">Urządzenie Bluetooth</string>
+    <string name="look">Wygląd i język</string>
+    <string name="off">Wyłączone</string>
+    <string name="access_ok">Wszystko przyznane</string>
+    <string name="access_missing">Wymaga uwagi: %1$s</string>
     <string name="theme">Motyw</string>
     <string name="theme_light">Jasny</string>
     <string name="theme_dark">Ciemny</string>

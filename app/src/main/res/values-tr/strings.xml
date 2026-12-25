@@ -253,6 +253,10 @@
     <string name="kind_speaker">Hoparlör</string>
     <string name="kind_watch">Saat</string>
     <string name="kind_other">Bluetooth cihazı</string>
+    <string name="look">Görünüm ve dil</string>
+    <string name="off">Kapalı</string>
+    <string name="access_ok">Tüm izinler verildi</string>
+    <string name="access_missing">Dikkat gereken: %1$s</string>
     <string name="theme">Tema</string>
     <string name="theme_light">Açık</string>
     <string name="theme_dark">Koyu</string>
