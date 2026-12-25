@@ -172,7 +172,8 @@
     <string name="selected">Ausgewählt</string>
     <string name="connected_now">Jetzt verbunden</string>
     <string name="device_connected_now">jetzt verbunden</string>
-    <string name="seen_before">Schon gesehen</string>
+    <string name="seen_before">Letzte Verbindungen</string>
+    <string name="recent_hint">Android zeigt Apps keine früheren Verbindungen, daher füllt sich die Liste nach und nach.</string>
     <string name="nearby">In der Nähe</string>
     <string name="or_type">Oder Namen eingeben</string>
     <string name="network_name">Netzwerkname</string>

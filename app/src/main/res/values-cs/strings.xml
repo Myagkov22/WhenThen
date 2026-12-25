@@ -172,7 +172,8 @@
     <string name="selected">Vybrané</string>
     <string name="connected_now">Nyní připojeno</string>
     <string name="device_connected_now">nyní připojeno</string>
-    <string name="seen_before">Již viděné</string>
+    <string name="seen_before">Poslední připojení</string>
+    <string name="recent_hint">Android aplikacím neukazuje minulá připojení, seznam se proto plní postupně.</string>
     <string name="nearby">V okolí</string>
     <string name="or_type">Nebo zadejte název ručně</string>
     <string name="network_name">Název sítě</string>

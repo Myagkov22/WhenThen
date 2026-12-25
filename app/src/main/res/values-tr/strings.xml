@@ -172,7 +172,8 @@
     <string name="selected">Seçilenler</string>
     <string name="connected_now">Şu an bağlı</string>
     <string name="device_connected_now">şu an bağlı</string>
-    <string name="seen_before">Daha önce görülenler</string>
+    <string name="seen_before">Son bağlantılar</string>
+    <string name="recent_hint">Android geçmiş bağlantıları uygulamalara göstermez, bu yüzden liste zamanla dolar.</string>
     <string name="nearby">Yakında</string>
     <string name="or_type">Ya da adı yazın</string>
     <string name="network_name">Ağ adı</string>

@@ -172,7 +172,8 @@
     <string name="selected">Alese</string>
     <string name="connected_now">Conectată acum</string>
     <string name="device_connected_now">conectat acum</string>
-    <string name="seen_before">Văzute deja</string>
+    <string name="seen_before">Conexiuni recente</string>
+    <string name="recent_hint">Android nu arată aplicațiilor conexiunile trecute, așa că lista se va completa treptat.</string>
     <string name="nearby">În apropiere</string>
     <string name="or_type">Sau scrie numele</string>
     <string name="network_name">Numele rețelei</string>

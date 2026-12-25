@@ -47,7 +47,7 @@ object Store {
     var present: Set<String> = emptySet()
         private set
 
-    /** Мережі, які застосунок уже бачив, найновіші перші. */
+    /** Останні 10 мереж, до яких підключався телефон, найновіші перші. */
     var seen by mutableStateOf<List<String>>(emptyList())
         private set
 

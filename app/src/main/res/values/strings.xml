@@ -173,7 +173,8 @@
     <string name="selected">Selected</string>
     <string name="connected_now">Connected now</string>
     <string name="device_connected_now">connected now</string>
-    <string name="seen_before">Seen before</string>
+    <string name="seen_before">Recent connections</string>
+    <string name="recent_hint">Android doesn’t show apps your past connections, so this list fills up as you connect.</string>
     <string name="nearby">Nearby</string>
     <string name="or_type">Or type the name</string>
     <string name="network_name">Network name</string>

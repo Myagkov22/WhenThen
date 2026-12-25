@@ -62,6 +62,20 @@ object WifiMonitor {
         }
     }
 
+    /**
+     * Android не показує минулі підключення, тож записуємо їх самі. Система будить застосунок
+     * лише в мить підключення: без служби, значка й перевірок за розкладом.
+     */
+    fun remember(context: Context) {
+        val intent = PendingIntent.getBroadcast(
+            context, 0, Intent(context, WifiSeenReceiver::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
+        runCatching { context.getSystemService(ConnectivityManager::class.java).registerNetworkCallback(request, intent) }
+            .onFailure { Log.w("WhenThen", "Wi-Fi history is not recorded", it) }
+    }
+
     /** [silent] – мережа вже була, коли почали стежити: запам'ятовуємо без сповіщення. */
     fun connected(context: Context, ssid: String, silent: Boolean) {
         alarms(context).cancel(lostIntent(context, ssid))
@@ -247,12 +261,34 @@ class WifiLostReceiver : BroadcastReceiver() {
     }
 }
 
+/** Мережу щойно підключено: дописуємо її до останніх. Правил це не стосується. */
+class WifiSeenReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val pending = goAsync()
+        val handler = Handler(Looper.getMainLooper())
+        fun ask(attempt: Int) {
+            val ssid = WifiMonitor.currentSsid(context)
+            when {
+                ssid != null -> Store.markSeen(ssid)
+                // Одразу після підключення назва буває ще не готова.
+                attempt < 2 -> {
+                    handler.postDelayed({ ask(attempt + 1) }, DELAYS[attempt])
+                    return
+                }
+            }
+            pending.finish()
+        }
+        ask(0)
+    }
+}
+
 /** Повертає службу й зони після перезавантаження телефона та оновлення застосунку. */
 class StartReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 WifiMonitor.sync(context, baseline = false)
+                WifiMonitor.remember(context)
                 Geofences.sync(context, force = true)
                 Triggers.schedule(context)
                 Notifier.restore(context)
