@@ -131,8 +131,6 @@
     <string name="card_push">Memento: „%1$s”</string>
     <string name="card_open">Deschide: %1$s</string>
     <string name="parked">Parcată: %1$s</string>
-    <string name="approx">aproximativ, %1$s</string>
-    <string name="show_on_map">arată pe hartă</string>
     <string name="will_be_saved">Locul se salvează când mașina se deconectează</string>
     <string name="permissions_needed">Permisiuni necesare</string>
     <string name="permissions_text">„Dispozitive din apropiere” pentru conexiunile Bluetooth, „Notificări” pentru afișarea mementourilor. Fără ele regulile nu funcționează.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Boxă</string>
     <string name="kind_watch">Ceas</string>
     <string name="kind_other">Dispozitiv Bluetooth</string>
+    <string name="theme">Temă</string>
+    <string name="theme_light">Luminoasă</string>
+    <string name="theme_dark">Întunecată</string>
     <string name="language">Limbă</string>
     <string name="language_phone">Ca pe telefon</string>
     <plurals name="in_rules">

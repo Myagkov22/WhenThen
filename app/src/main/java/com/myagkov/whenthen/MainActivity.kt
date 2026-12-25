@@ -1,10 +1,15 @@
 package com.myagkov.whenthen
 
+import android.app.UiModeManager
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
+import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
@@ -30,6 +35,7 @@ import com.myagkov.whenthen.ui.PlaceScreen
 import com.myagkov.whenthen.ui.PlacesScreen
 import com.myagkov.whenthen.ui.RulesScreen
 import com.myagkov.whenthen.ui.SettingsScreen
+import com.myagkov.whenthen.ui.isDark
 
 enum class Screen { RULES, EDIT, DEVICE, NETWORK, PLACES, PLACE, APP, CAR, PARKING, SETTINGS, LOG }
 
@@ -94,7 +100,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        applyTheme()
         if (savedInstanceState == null) acknowledge(intent)
         Notifier.createChannels(this) // мову могли змінити
         setContent {
@@ -129,6 +135,24 @@ class MainActivity : ComponentActivity() {
                     Screen.LOG -> LogScreen(nav)
                 }
             }
+        }
+    }
+
+    /** Значки годинника й батареї мають читатися на тлі вибраної теми, а не теми телефона. */
+    fun applyTheme() {
+        val system = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
+        val dark = isDark(system == Configuration.UI_MODE_NIGHT_YES)
+        val bars = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        enableEdgeToEdge(bars, bars)
+        // З Android 12 тему пам'ятає і система, тож заставка при запуску того самого кольору.
+        if (Build.VERSION.SDK_INT >= 31) {
+            getSystemService(UiModeManager::class.java).setApplicationNightMode(
+                when (Store.theme) {
+                    Store.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                    Store.DARK -> UiModeManager.MODE_NIGHT_YES
+                    else -> UiModeManager.MODE_NIGHT_AUTO
+                }
+            )
         }
     }
 

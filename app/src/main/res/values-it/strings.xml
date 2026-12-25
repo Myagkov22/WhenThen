@@ -131,8 +131,6 @@
     <string name="card_push">Promemoria: “%1$s”</string>
     <string name="card_open">Apri: %1$s</string>
     <string name="parked">Parcheggiata: %1$s</string>
-    <string name="approx">approssimativo, %1$s</string>
-    <string name="show_on_map">mostra sulla mappa</string>
     <string name="will_be_saved">La posizione verrà salvata quando l’auto si disconnette</string>
     <string name="permissions_needed">Servono autorizzazioni</string>
     <string name="permissions_text">“Dispositivi nelle vicinanze” per rilevare le connessioni Bluetooth, “Notifiche” per mostrare i promemoria. Senza, le regole non funzionano.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Altoparlante</string>
     <string name="kind_watch">Orologio</string>
     <string name="kind_other">Dispositivo Bluetooth</string>
+    <string name="theme">Tema</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="theme_dark">Scuro</string>
     <string name="language">Lingua</string>
     <string name="language_phone">Come nel telefono</string>
     <plurals name="in_rules">

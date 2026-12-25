@@ -131,8 +131,6 @@
     <string name="card_push">Пуш: «%1$s»</string>
     <string name="card_open">Відкрити: %1$s</string>
     <string name="parked">Припарковано %1$s</string>
-    <string name="approx">приблизно, %1$s</string>
-    <string name="show_on_map">показати на карті</string>
     <string name="will_be_saved">Місце збережеться, коли машина від’єднається</string>
     <string name="permissions_needed">Потрібні дозволи</string>
     <string name="permissions_text">«Пристрої поблизу» – щоб бачити підключення Bluetooth, «Сповіщення» – щоб показувати нагадування. Без них правила не спрацюють.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Колонка</string>
     <string name="kind_watch">Годинник</string>
     <string name="kind_other">Пристрій Bluetooth</string>
+    <string name="theme">Тема</string>
+    <string name="theme_light">Світла</string>
+    <string name="theme_dark">Темна</string>
     <string name="language">Мова</string>
     <string name="language_phone">Як у телефоні</string>
     <plurals name="in_rules">

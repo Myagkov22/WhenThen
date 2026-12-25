@@ -3,9 +3,9 @@ package com.myagkov.whenthen.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -44,12 +45,10 @@ import com.myagkov.whenthen.Screen
 import com.myagkov.whenthen.data.Car
 import com.myagkov.whenthen.data.LogEntry
 import com.myagkov.whenthen.data.Rule
-import com.myagkov.whenthen.data.RuleLogic
 import com.myagkov.whenthen.data.Source
 import com.myagkov.whenthen.data.Store
 import com.myagkov.whenthen.data.Trigger
 import com.myagkov.whenthen.dateTimeText
-import com.myagkov.whenthen.errorText
 import com.myagkov.whenthen.event.Notifier
 import com.myagkov.whenthen.event.Triggers
 import com.myagkov.whenthen.tr
@@ -60,6 +59,7 @@ fun RulesScreen(nav: Nav) {
     Page(
         title = tr(R.string.rules),
         actions = {
+            ParkingButton(nav)
             IconButton(onClick = { nav.screen = Screen.SETTINGS }) {
                 Icon(Icons.Filled.Settings, contentDescription = tr(R.string.settings))
             }
@@ -82,7 +82,6 @@ fun RulesScreen(nav: Nav) {
             item { UpdatePanel(version = "", compact = true) }
             item { PermissionBanner(nav) }
             if (Store.needsLocation()) item { LocationAccess(nav) }
-            items(Store.cars, key = { "car-${it.address}" }) { ParkingCard(nav, it) }
             item {
                 Hint(
                     if (rules.isEmpty()) {
@@ -192,26 +191,44 @@ fun sourceIcon(source: Source): Int = when (source) {
     Source.PLACE -> R.drawable.ic_place
 }
 
+/** Значок «P» угорі: залитий синій, коли місце машини збережене. Кілька машин – спершу список. */
 @Composable
-private fun ParkingCard(nav: Nav, car: Car) {
-    val parked = car.parked
-    val open = Modifier.clickable {
+private fun ParkingButton(nav: Nav) {
+    val cars = Store.cars
+    if (cars.isEmpty()) return
+    val saved = cars.any { it.parked != null }
+    var menu by remember { mutableStateOf(false) }
+    fun open(car: Car) {
+        menu = false
         nav.car = car.address
         nav.screen = Screen.PARKING
     }
-    Panel(if (parked != null) open else Modifier) {
-        Row(
-            Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RoundIcon(R.drawable.ic_car, active = parked != null)
-            Column(Modifier.weight(1f)) {
-                Text(car.name, style = MaterialTheme.typography.titleMedium)
-                Hint(
-                    if (parked != null) tr(R.string.parked, dateTimeText(parked.time)) + " · " +
-                        if (parked.accuracy > RuleLogic.ROUGH_METERS) tr(R.string.approx, errorText(parked.accuracy)) else tr(R.string.show_on_map)
-                    else tr(R.string.will_be_saved)
+    Box {
+        IconButton(onClick = { if (cars.size == 1) open(cars.first()) else menu = true }) {
+            Icon(
+                painterResource(if (saved) R.drawable.ic_parking_saved else R.drawable.ic_parking),
+                contentDescription = tr(R.string.where_car),
+                tint = if (saved) {
+                    MaterialTheme.colorScheme.primary
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                },
+            )
+        }
+        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            cars.forEach { car ->
+                val parked = car.parked
+                DropdownMenuItem(
+                    text = {
+                        Column(Modifier.padding(vertical = 6.dp)) {
+                            Text(car.name, style = MaterialTheme.typography.bodyLarge)
+                            Hint(
+                                if (parked != null) tr(R.string.parked, dateTimeText(parked.time))
+                                else tr(R.string.will_be_saved)
+                            )
+                        }
+                    },
+                    onClick = { open(car) },
                 )
             }
         }

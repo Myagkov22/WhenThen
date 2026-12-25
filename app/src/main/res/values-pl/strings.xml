@@ -131,8 +131,6 @@
     <string name="card_push">Przypomnienie: „%1$s”</string>
     <string name="card_open">Otwórz: %1$s</string>
     <string name="parked">Zaparkowano: %1$s</string>
-    <string name="approx">w przybliżeniu, %1$s</string>
-    <string name="show_on_map">pokaż na mapie</string>
     <string name="will_be_saved">Miejsce zapisze się, gdy auto się rozłączy</string>
     <string name="permissions_needed">Potrzebne uprawnienia</string>
     <string name="permissions_text">„Urządzenia w pobliżu”, aby widzieć połączenia Bluetooth, „Powiadomienia”, aby pokazywać przypomnienia. Bez nich reguły nie zadziałają.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Głośnik</string>
     <string name="kind_watch">Zegarek</string>
     <string name="kind_other">Urządzenie Bluetooth</string>
+    <string name="theme">Motyw</string>
+    <string name="theme_light">Jasny</string>
+    <string name="theme_dark">Ciemny</string>
     <string name="language">Język</string>
     <string name="language_phone">Jak w telefonie</string>
     <plurals name="in_rules">

@@ -131,8 +131,6 @@
     <string name="card_push">Hatırlatma: “%1$s”</string>
     <string name="card_open">Aç: %1$s</string>
     <string name="parked">Park edildi: %1$s</string>
-    <string name="approx">yaklaşık, %1$s</string>
-    <string name="show_on_map">haritada göster</string>
     <string name="will_be_saved">Araba bağlantısı kesilince yeri kaydedilir</string>
     <string name="permissions_needed">İzinler gerekli</string>
     <string name="permissions_text">Bluetooth bağlantılarını görmek için “Yakındaki cihazlar”, hatırlatma göstermek için “Bildirimler”. Bunlar olmadan kurallar çalışmaz.</string>
@@ -243,6 +241,9 @@
     <string name="kind_speaker">Hoparlör</string>
     <string name="kind_watch">Saat</string>
     <string name="kind_other">Bluetooth cihazı</string>
+    <string name="theme">Tema</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
     <string name="language">Dil</string>
     <string name="language_phone">Telefonla aynı</string>
     <plurals name="in_rules">

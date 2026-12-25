@@ -6,6 +6,7 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import com.myagkov.whenthen.data.Store
 
 private val Light = lightColorScheme(
     primary = Color(0xFF00658E),
@@ -43,7 +44,14 @@ private val Dark = darkColorScheme(
     outlineVariant = Color(0xFF353A3E),
 )
 
+/** Тема з налаштувань, а якщо там «як у телефоні» – [system]. */
+fun isDark(system: Boolean): Boolean = when (Store.theme) {
+    Store.LIGHT -> false
+    Store.DARK -> true
+    else -> system
+}
+
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+    MaterialTheme(colorScheme = if (isDark(isSystemInDarkTheme())) Dark else Light, content = content)
 }

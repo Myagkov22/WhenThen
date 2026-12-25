@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.myagkov.whenthen.Language
+import com.myagkov.whenthen.MainActivity
 import com.myagkov.whenthen.Nav
 import com.myagkov.whenthen.R
 import com.myagkov.whenthen.Screen
@@ -145,6 +146,8 @@ fun SettingsScreen(nav: Nav) {
                     if (battery) Permissions.openAppSettings(context) else Permissions.requestBattery(context)
                 }
             }
+            SectionTitle(tr(R.string.theme))
+            ThemePanel()
             SectionTitle(tr(R.string.language))
             LanguagePanel()
             SectionTitle(tr(R.string.section_work))
@@ -171,35 +174,68 @@ fun SettingsScreen(nav: Nav) {
 }
 
 @Composable
+private fun ThemePanel() {
+    val activity = LocalContext.current as? MainActivity
+    ChoicePanel(
+        title = tr(R.string.theme),
+        options = listOf(
+            "" to tr(R.string.language_phone),
+            Store.LIGHT to tr(R.string.theme_light),
+            Store.DARK to tr(R.string.theme_dark),
+        ),
+        chosen = Store.theme,
+    ) {
+        Store.updateTheme(it)
+        activity?.applyTheme()
+    }
+}
+
+@Composable
 private fun LanguagePanel() {
     val activity = LocalContext.current as? Activity
-    var open by remember { mutableStateOf(false) }
     val chosen = Language.chosen()
-    val names = listOf("" to tr(R.string.language_phone)) + Language.ALL
+    ChoicePanel(
+        title = tr(R.string.language),
+        options = listOf("" to tr(R.string.language_phone)) + Language.ALL,
+        chosen = chosen,
+        hint = if (chosen.isEmpty()) Language.ALL.first { it.first == tr(R.string.lang) }.second else null,
+    ) { tag -> activity?.let { Language.choose(it, tag) } }
+}
+
+/** Плитка з вибраним значенням, яка відкриває список. */
+@Composable
+private fun ChoicePanel(
+    title: String,
+    options: List<Pair<String, String>>,
+    chosen: String,
+    hint: String? = null,
+    onChoose: (String) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
     Panel(Modifier.clickable { open = true }) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Text(names.firstOrNull { it.first == chosen }?.second ?: chosen, style = MaterialTheme.typography.bodyLarge)
-            if (chosen.isEmpty()) Hint(Language.ALL.first { it.first == tr(R.string.lang) }.second)
+            Text(options.firstOrNull { it.first == chosen }?.second ?: chosen, style = MaterialTheme.typography.bodyLarge)
+            if (hint != null) Hint(hint)
         }
     }
     if (!open) return
     AlertDialog(
         onDismissRequest = { open = false },
-        title = { Text(tr(R.string.language)) },
+        title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                names.forEach { (tag, name) ->
+                options.forEach { (value, name) ->
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .heightIn(min = 48.dp)
-                            .selectable(selected = tag == chosen, role = Role.RadioButton) {
+                            .selectable(selected = value == chosen, role = Role.RadioButton) {
                                 open = false
-                                if (tag != chosen) activity?.let { Language.choose(it, tag) }
+                                if (value != chosen) onChoose(value)
                             },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        RadioButton(selected = tag == chosen, onClick = null)
+                        RadioButton(selected = value == chosen, onClick = null)
                         Text(name, Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)
                     }
                 }
