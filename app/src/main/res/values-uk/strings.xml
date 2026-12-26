@@ -45,7 +45,11 @@
     <string name="log_wifi_off">мережі Wi-Fi немає вже 2 хвилини</string>
     <string name="log_car_same">машина на тому самому місці, лишаю точнішу точку</string>
     <string name="log_car_saved">місце машини збережено, точність %1$s</string>
-    <string name="log_car_unknown">місце машини не визначено: немає геолокації або дозволу</string>
+    <string name="log_car_on">машину підключено</string>
+    <string name="log_car_off">місце машини не визначено: геолокацію вимкнено</string>
+    <string name="log_car_denied">місце машини не визначено: немає дозволу на геолокацію «Завжди»</string>
+    <string name="log_car_unknown">місце машини не визначено: немає сигналу супутників</string>
+    <string name="parked_outdated">Відтоді машиною вже їздили, а нове місце не збережено.</string>
     <string name="channel_loud">Нагадування</string>
     <string name="channel_quiet">Нагадування без звуку</string>
     <string name="channel_monitor">Стеження за Wi-Fi та паркуванням</string>

@@ -45,7 +45,11 @@
     <string name="log_wifi_off">seit 2 Minuten kein WLAN</string>
     <string name="log_car_same">Auto steht noch dort, der genauere Punkt bleibt</string>
     <string name="log_car_saved">Parkplatz gespeichert, Genauigkeit %1$s</string>
-    <string name="log_car_unknown">Parkplatz nicht ermittelt: kein Standort oder keine Berechtigung</string>
+    <string name="log_car_on">Auto verbunden</string>
+    <string name="log_car_off">Parkplatz nicht gefunden: Standort ist ausgeschaltet</string>
+    <string name="log_car_denied">Parkplatz nicht gefunden: Standort ist nicht „Immer“ erlaubt</string>
+    <string name="log_car_unknown">Parkplatz nicht gefunden: kein Satellitensignal</string>
+    <string name="parked_outdated">Seitdem wurde das Auto benutzt, der neue Ort ist nicht gespeichert.</string>
     <string name="channel_loud">Erinnerungen</string>
     <string name="channel_quiet">Stille Erinnerungen</string>
     <string name="channel_monitor">WLAN- und Parküberwachung</string>

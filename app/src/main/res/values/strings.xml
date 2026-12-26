@@ -46,7 +46,11 @@
     <string name="log_wifi_off">no Wi-Fi for 2 minutes</string>
     <string name="log_car_same">the car hasn’t moved, keeping the more accurate point</string>
     <string name="log_car_saved">parking spot saved, accurate to %1$s</string>
-    <string name="log_car_unknown">parking spot not found: no location or no permission</string>
+    <string name="log_car_on">car connected</string>
+    <string name="log_car_off">parking spot not found: location is turned off</string>
+    <string name="log_car_denied">parking spot not found: location isn’t allowed “All the time”</string>
+    <string name="log_car_unknown">parking spot not found: no satellite signal</string>
+    <string name="parked_outdated">The car has been used since then, and the new spot isn’t saved.</string>
     <string name="channel_loud">Reminders</string>
     <string name="channel_quiet">Silent reminders</string>
     <string name="channel_monitor">Wi-Fi and parking tracking</string>

@@ -22,7 +22,11 @@ class BluetoothReceiver : BroadcastReceiver() {
             intent, BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java
         ) ?: return
         Engine.onBluetooth(context, device.address, connected)
-        if (!connected && Parking.isCar(device.address) && !Parking.start(context, device.address)) {
+        if (!Parking.isCar(device.address)) return
+        // Від правил не залежить: місце зберігаємо, навіть якщо всі вимкнено.
+        if (connected) {
+            Parking.connected(device.address)
+        } else if (!Parking.start(context, device.address)) {
             // Служба не запустилася: визначаємо швидко, просимо Android зачекати.
             val pending = goAsync()
             Parking.capture(context, device.address, short = true) { pending.finish() }

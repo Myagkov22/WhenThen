@@ -126,19 +126,22 @@ object Store {
     /** Вибір машин у налаштуваннях. Збережені місця тих, що лишилися, не губимо. */
     fun updateCars(devices: List<BtDevice>) = writeCars(
         devices.map { device ->
-            Car(device.address, device.name, cars.firstOrNull { it.address == device.address }?.parked)
+            cars.firstOrNull { it.address == device.address }?.copy(name = device.name) ?: Car(device.address, device.name)
         }
     )
 
     fun updateParked(address: String, place: ParkedCar?) =
         writeCars(cars.map { if (it.address == address) it.copy(parked = place) else it })
 
+    fun markTrip(address: String) =
+        writeCars(cars.map { if (it.address == address) it.copy(trip = System.currentTimeMillis()) else it })
+
     private fun writeCars(list: List<Car>) {
         cars = list
         val json = JSONArray()
         list.forEach { car ->
             json.put(
-                JSONObject().put("address", car.address).put("name", car.name)
+                JSONObject().put("address", car.address).put("name", car.name).put("trip", car.trip)
                     .put("parked", car.parked?.let {
                         JSONObject().put("lat", it.lat).put("lon", it.lon).put("acc", it.accuracy).put("t", it.time)
                     })
@@ -151,7 +154,7 @@ object Store {
         fun place(o: JSONObject) = ParkedCar(o.getDouble("lat"), o.getDouble("lon"), o.getInt("acc"), o.getLong("t"))
         if (prefs.contains("cars")) {
             return array("cars").map {
-                Car(it.getString("address"), it.getString("name"), it.optJSONObject("parked")?.let(::place))
+                Car(it.getString("address"), it.getString("name"), it.optJSONObject("parked")?.let(::place), it.optLong("trip"))
             }
         }
         // До 0.5 машина була одна.

@@ -68,7 +68,16 @@ data class Rule(
 }
 
 /** Машина, місце якої запам'ятовуємо. */
-data class Car(val address: String, val name: String, val parked: ParkedCar? = null)
+data class Car(
+    val address: String,
+    val name: String,
+    val parked: ParkedCar? = null,
+    /** Коли телефон востаннє підключився до машини. */
+    val trip: Long = 0,
+) {
+    /** Машину вже брали, а нового місця не дізналися: точка лишилася від попередньої стоянки. */
+    val outdated: Boolean get() = parked != null && trip > parked.time
+}
 
 /** Де залишили машину. */
 data class ParkedCar(val lat: Double, val lon: Double, val accuracy: Int, val time: Long)
@@ -162,8 +171,23 @@ object RuleLogic {
     const val GOOD_METERS = 15
     const val ROUGH_METERS = 50
 
-    /** Оцінка виміру: менше – краще. [steps] – скільки метрів людина могла відійти від машини. */
-    fun fixScore(accuracy: Float, steps: Float): Float = accuracy + steps
+    /** Гірше за це – вже не місце машини, а «десь у цьому районі». */
+    const val USELESS_METERS = 1_000
+
+    private const val WALK_SPEED = 1.3f
+    private const val CITY_SPEED = 5f
+    private const val JAM_SPEED = 3f
+
+    /**
+     * Справжня похибка місця машини в метрах. [age] – секунди від зупинки. Після неї людина
+     * відходить від машини, а вимір, зроблений раніше, – це точка на дорозі: машина ще їхала.
+     */
+    fun carError(accuracy: Float, age: Float, speed: Float?): Float = when {
+        age >= 0 -> accuracy + age * WALK_SPEED
+        age >= -10 -> accuracy - age * (speed ?: CITY_SPEED)
+        // Давній вимір міг бути й на світлофорі, тож нульовій швидкості не віримо.
+        else -> accuracy - age * maxOf(speed ?: CITY_SPEED, JAM_SPEED)
+    }
 
     /**
      * Машина на мить перепідключилася на тому самому місці, а новий вимір гірший:

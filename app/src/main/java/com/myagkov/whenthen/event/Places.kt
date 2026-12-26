@@ -154,14 +154,16 @@ object Locations {
     /**
      * Перша відповідь часто приходить від Wi-Fi чи вишок і помиляється на сотні метрів.
      * Тому до [limitMs] збираємо виміри, показуємо кожен кращий у [onBetter] і
-     * закінчуємо, щойно точності досить. [walking] – людина відходить від машини,
-     * тож пізні виміри трохи гірші за ранні. Повертає дію, яка перериває пошук.
+     * закінчуємо, щойно точності досить. [parking] – шукаємо, де зупинилася машина: похибка
+     * враховує рух до і після зупинки, а якщо вона завелика, шукаємо до [longMs].
+     * Повертає дію, яка перериває пошук.
      */
     @SuppressLint("MissingPermission")
     fun precise(
         context: Context,
         limitMs: Long,
-        walking: Boolean = false,
+        parking: Boolean = false,
+        longMs: Long = limitMs,
         onBetter: (Location) -> Unit = {},
         onDone: (Location?) -> Unit,
     ): () -> Unit {
@@ -177,6 +179,12 @@ object Locations {
         var running = true
         lateinit var callback: LocationCallback
 
+        fun error(fix: Location): Float {
+            if (!parking) return fix.accuracy
+            val age = (fix.elapsedRealtimeNanos - started) / 1e9f
+            return RuleLogic.carError(fix.accuracy, age, if (fix.hasSpeed()) fix.speed else null)
+        }
+
         fun stop() {
             running = false
             client.removeLocationUpdates(callback)
@@ -187,10 +195,15 @@ object Locations {
             if (!running) return
             stop()
             val found = best
-            if (found != null) return onDone(found)
+            if (found != null) {
+                if (parking) found.accuracy = score
+                return onDone(found)
+            }
             client.lastLocation.addOnCompleteListener { last ->
                 val known = if (last.isSuccessful) last.result else null
-                onDone(known?.takeIf { System.currentTimeMillis() - it.time < FRESH_MS })
+                val recent = known?.takeIf { System.currentTimeMillis() - it.time < FRESH_MS }
+                if (parking && recent != null) recent.accuracy = error(recent)
+                onDone(recent?.takeIf { !parking || it.accuracy <= RuleLogic.USELESS_METERS })
             }
         }
 
@@ -201,14 +214,16 @@ object Locations {
                     val age = (fix.elapsedRealtimeNanos - started) / 1e9f
                     // Збережений раніше вимір може бути з дороги.
                     if (age < -10 || !fix.hasAccuracy()) return@forEach
-                    val next = RuleLogic.fixScore(fix.accuracy, if (walking) age.coerceAtLeast(0f) else 0f)
+                    val next = error(fix)
                     if (next < score) {
                         score = next
                         best = fix
                         onBetter(fix)
                     }
                 }
-                if ((best?.accuracy ?: Float.MAX_VALUE) <= RuleLogic.GOOD_METERS) finish()
+                // Для машини пізніші виміри вже не кращі: людина йде далі.
+                val enough = best?.let { it.accuracy <= RuleLogic.GOOD_METERS && (!parking || score <= RuleLogic.ROUGH_METERS) }
+                if (enough == true) finish()
             }
         }
         val request = LocationRequest.Builder(Priority.PRIORITY_HIGH_ACCURACY, 1_000)
@@ -217,7 +232,8 @@ object Locations {
             .build()
         client.requestLocationUpdates(request, callback, Looper.getMainLooper())
             .addOnFailureListener { finish() }
-        handler.postDelayed({ finish() }, limitMs)
+        handler.postDelayed({ if (score <= RuleLogic.ROUGH_METERS) finish() }, limitMs)
+        handler.postDelayed({ finish() }, longMs)
         return { if (running) stop() }
     }
 
