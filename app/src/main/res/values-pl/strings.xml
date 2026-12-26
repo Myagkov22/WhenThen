@@ -45,7 +45,11 @@
     <string name="log_wifi_off">brak Wi-Fi od 2 minut</string>
     <string name="log_car_same">auto stoi w tym samym miejscu, zostaje dokładniejszy punkt</string>
     <string name="log_car_saved">zapisano miejsce auta, dokładność %1$s</string>
-    <string name="log_car_unknown">nie ustalono miejsca auta: brak lokalizacji lub uprawnienia</string>
+    <string name="log_car_on">auto połączone</string>
+    <string name="log_car_off">nie ustalono miejsca auta: lokalizacja jest wyłączona</string>
+    <string name="log_car_denied">nie ustalono miejsca auta: brak zgody na lokalizację „Zawsze”</string>
+    <string name="log_car_unknown">nie ustalono miejsca auta: brak sygnału satelitów</string>
+    <string name="parked_outdated">Od tego czasu auto już jeździło, a nowe miejsce nie jest zapisane.</string>
     <string name="channel_loud">Przypomnienia</string>
     <string name="channel_quiet">Ciche przypomnienia</string>
     <string name="channel_monitor">Śledzenie Wi-Fi i parkowania</string>

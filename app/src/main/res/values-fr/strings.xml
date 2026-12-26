@@ -45,7 +45,11 @@
     <string name="log_wifi_off">plus de Wi-Fi depuis 2 minutes</string>
     <string name="log_car_same">la voiture n’a pas bougé, le point le plus précis est conservé</string>
     <string name="log_car_saved">place de parking enregistrée, précision %1$s</string>
-    <string name="log_car_unknown">place de parking introuvable : pas de position ou d’autorisation</string>
+    <string name="log_car_on">voiture connectée</string>
+    <string name="log_car_off">place non trouvée : la localisation est désactivée</string>
+    <string name="log_car_denied">place non trouvée : la localisation n’est pas autorisée « Toujours »</string>
+    <string name="log_car_unknown">place non trouvée : pas de signal satellite</string>
+    <string name="parked_outdated">La voiture a roulé depuis et la nouvelle place n’est pas enregistrée.</string>
     <string name="channel_loud">Rappels</string>
     <string name="channel_quiet">Rappels silencieux</string>
     <string name="channel_monitor">Suivi du Wi-Fi et du stationnement</string>

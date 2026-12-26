@@ -45,7 +45,11 @@
     <string name="log_wifi_off">2 dakikadır Wi-Fi yok</string>
     <string name="log_car_same">araba aynı yerde, daha doğru nokta korunuyor</string>
     <string name="log_car_saved">park yeri kaydedildi, doğruluk %1$s</string>
-    <string name="log_car_unknown">park yeri bulunamadı: konum veya izin yok</string>
+    <string name="log_car_on">araba bağlandı</string>
+    <string name="log_car_off">arabanın yeri bulunamadı: konum kapalı</string>
+    <string name="log_car_denied">arabanın yeri bulunamadı: konuma “Her zaman” izni yok</string>
+    <string name="log_car_unknown">arabanın yeri bulunamadı: uydu sinyali yok</string>
+    <string name="parked_outdated">O zamandan beri araba kullanıldı ve yeni yer kaydedilmedi.</string>
     <string name="channel_loud">Hatırlatıcılar</string>
     <string name="channel_quiet">Sessiz hatırlatıcılar</string>
     <string name="channel_monitor">Wi-Fi ve park takibi</string>

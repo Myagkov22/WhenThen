@@ -45,7 +45,11 @@
     <string name="log_wifi_off">sem Wi-Fi há 2 minutos</string>
     <string name="log_car_same">o carro está no mesmo lugar, mantido o ponto mais preciso</string>
     <string name="log_car_saved">local do carro salvo, precisão %1$s</string>
-    <string name="log_car_unknown">local do carro não encontrado: sem localização ou permissão</string>
+    <string name="log_car_on">carro conectado</string>
+    <string name="log_car_off">lugar do carro não encontrado: a localização está desativada</string>
+    <string name="log_car_denied">lugar do carro não encontrado: a localização não está permitida “O tempo todo”</string>
+    <string name="log_car_unknown">lugar do carro não encontrado: sem sinal de satélite</string>
+    <string name="parked_outdated">O carro foi usado depois disso e o novo lugar não foi salvo.</string>
     <string name="channel_loud">Lembretes</string>
     <string name="channel_quiet">Lembretes silenciosos</string>
     <string name="channel_monitor">Monitoramento de Wi-Fi e estacionamento</string>

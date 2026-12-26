@@ -1,6 +1,7 @@
 package com.myagkov.whenthen
 
 import com.myagkov.whenthen.data.Decision
+import com.myagkov.whenthen.data.Car
 import com.myagkov.whenthen.data.ParkedCar
 import com.myagkov.whenthen.data.Place
 import com.myagkov.whenthen.data.QuietHours
@@ -104,6 +105,22 @@ class RuleLogicTest {
         assertFalse(RuleLogic.keepParked(exact, rough, 300f)) // машина в іншому місці
         assertFalse(RuleLogic.keepParked(exact, rough.copy(time = t0 + 3_600_000), 33f)) // була поїздка
         assertFalse(RuleLogic.keepParked(exact, rough.copy(accuracy = 2000), 900f)) // надто грубо
+    }
+
+    @Test fun carErrorCountsMovement() {
+        assertEquals(10f, RuleLogic.carError(10f, 0f, null), 0.1f)
+        assertEquals(36f, RuleLogic.carError(10f, 20f, 0f), 0.1f) // за 20 секунд людина відійшла
+        assertEquals(5f, RuleLogic.carError(5f, -5f, 0f), 0.1f) // машина вже стояла
+        assertEquals(85f, RuleLogic.carError(5f, -8f, 10f), 0.1f) // точка ще з дороги
+        assertTrue(RuleLogic.carError(5f, -480f, 0f) > RuleLogic.USELESS_METERS) // світлофор 8 хвилин тому
+        assertTrue(RuleLogic.carError(60f, 2f, 0f) > RuleLogic.carError(8f, 30f, 0f)) // пізній GPS кращий за грубий
+    }
+
+    @Test fun parkedPointGetsOld() {
+        val car = Car("a", "Mazda", ParkedCar(50.45, 30.52, 12, t0), trip = t0 - 60_000)
+        assertFalse(car.outdated)
+        assertTrue(car.copy(trip = t0 + 60_000).outdated)
+        assertFalse(Car("a", "Mazda", trip = t0).outdated)
     }
 
     @Test fun oldPlacesMerge() {

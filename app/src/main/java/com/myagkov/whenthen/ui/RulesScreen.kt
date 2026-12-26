@@ -196,7 +196,7 @@ fun sourceIcon(source: Source): Int = when (source) {
 private fun ParkingButton(nav: Nav) {
     val cars = Store.cars
     if (cars.isEmpty()) return
-    val saved = cars.any { it.parked != null }
+    val saved = cars.any { it.parked != null && !it.outdated }
     var menu by remember { mutableStateOf(false) }
     fun open(car: Car) {
         menu = false
@@ -223,7 +223,8 @@ private fun ParkingButton(nav: Nav) {
                         Column(Modifier.padding(vertical = 6.dp)) {
                             Text(car.name, style = MaterialTheme.typography.bodyLarge)
                             Hint(
-                                if (parked != null) tr(R.string.parked, dateTimeText(parked.time))
+                                if (parked != null && car.outdated) tr(R.string.parked_outdated)
+                                else if (parked != null) tr(R.string.parked, dateTimeText(parked.time))
                                 else tr(R.string.will_be_saved)
                             )
                         }

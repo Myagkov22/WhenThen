@@ -45,7 +45,11 @@
     <string name="log_wifi_off">Wi-Fi není dostupné 2 minuty</string>
     <string name="log_car_same">auto stojí na stejném místě, zůstává přesnější bod</string>
     <string name="log_car_saved">místo auta uloženo, přesnost %1$s</string>
-    <string name="log_car_unknown">místo auta nezjištěno: chybí poloha nebo oprávnění</string>
+    <string name="log_car_on">auto připojeno</string>
+    <string name="log_car_off">místo auta nezjištěno: poloha je vypnutá</string>
+    <string name="log_car_denied">místo auta nezjištěno: poloha není povolena „Vždy“</string>
+    <string name="log_car_unknown">místo auta nezjištěno: chybí signál satelitů</string>
+    <string name="parked_outdated">Od té doby se autem jelo a nové místo není uloženo.</string>
     <string name="channel_loud">Připomenutí</string>
     <string name="channel_quiet">Tichá připomenutí</string>
     <string name="channel_monitor">Sledování Wi-Fi a parkování</string>

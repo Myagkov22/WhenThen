@@ -45,7 +45,11 @@
     <string name="log_wifi_off">fără Wi-Fi de 2 minute</string>
     <string name="log_car_same">mașina e în același loc, se păstrează punctul mai precis</string>
     <string name="log_car_saved">locul mașinii a fost salvat, precizie %1$s</string>
-    <string name="log_car_unknown">locul mașinii nu a fost găsit: lipsește locația sau permisiunea</string>
+    <string name="log_car_on">mașină conectată</string>
+    <string name="log_car_off">locul mașinii nu a fost găsit: localizarea este oprită</string>
+    <string name="log_car_denied">locul mașinii nu a fost găsit: localizarea nu este permisă „Mereu”</string>
+    <string name="log_car_unknown">locul mașinii nu a fost găsit: fără semnal de la sateliți</string>
+    <string name="parked_outdated">De atunci mașina a fost folosită, iar locul nou nu este salvat.</string>
     <string name="channel_loud">Mementouri</string>
     <string name="channel_quiet">Mementouri fără sunet</string>
     <string name="channel_monitor">Monitorizare Wi-Fi și parcare</string>

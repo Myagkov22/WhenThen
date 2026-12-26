@@ -45,7 +45,11 @@
     <string name="log_wifi_off">nessun Wi-Fi da 2 minuti</string>
     <string name="log_car_same">l’auto è nello stesso posto, resta il punto più preciso</string>
     <string name="log_car_saved">posizione dell’auto salvata, precisione %1$s</string>
-    <string name="log_car_unknown">posizione dell’auto non trovata: manca la posizione o l’autorizzazione</string>
+    <string name="log_car_on">auto connessa</string>
+    <string name="log_car_off">posto dell’auto non trovato: la posizione è disattivata</string>
+    <string name="log_car_denied">posto dell’auto non trovato: la posizione non è consentita “Sempre”</string>
+    <string name="log_car_unknown">posto dell’auto non trovato: nessun segnale satellitare</string>
+    <string name="parked_outdated">Da allora l’auto è stata usata e il nuovo posto non è salvato.</string>
     <string name="channel_loud">Promemoria</string>
     <string name="channel_quiet">Promemoria silenziosi</string>
     <string name="channel_monitor">Monitoraggio Wi-Fi e parcheggio</string>

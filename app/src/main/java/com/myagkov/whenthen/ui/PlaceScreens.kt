@@ -374,6 +374,7 @@ fun ParkingScreen(nav: Nav) {
                 LocationAccess(nav)
                 Text(owner.name, style = MaterialTheme.typography.titleMedium)
                 away?.takeIf { it >= NEAR_METERS }?.let { Text(tr(R.string.to_car, distanceText(it)), style = MaterialTheme.typography.bodyLarge) }
+                if (owner.outdated) Text(tr(R.string.parked_outdated), color = MaterialTheme.colorScheme.error)
                 Hint(tr(R.string.parked_detail, dateTimeText(car.time), distanceText(car.accuracy)))
                 if (car.accuracy > RuleLogic.ROUGH_METERS) {
                     Hint(tr(R.string.parked_rough))
